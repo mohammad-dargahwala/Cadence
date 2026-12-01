@@ -2,25 +2,41 @@
 
 /* Cadence — Cloudflare Worker entrypoint.
  *
- * Static files (public/) are served by the Workers Assets binding before this
- * script ever runs; only "/" and everything under "/api" reach fetch() below
- * (see wrangler.toml's assets.run_worker_first). D1 replaces the old SQLite
- * file as the persistence layer, so history survives redeploys and is no
- * longer tied to a single instance's disk. */
+ * Every request reaches fetch() below (wrangler.toml sets
+ * assets.run_worker_first = true), because the whole site sits behind
+ * sign-in: only the sign-in pages, the favicon and the health check are
+ * public. Static files in public/ are served from the Workers Assets binding
+ * once a session checks out. D1 is the persistence layer. */
 
 const store = require('./db');
 const { analytics } = require('./analytics');
 const auth = require('./auth');
+const pages = require('./pages');
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const HOME = '/';
 
-function json(data, status = 200) {
+function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers },
   });
 }
+
+const text = (body, status, headers = {}) =>
+  new Response(body, { status, headers: { 'content-type': 'text/plain; charset=utf-8', ...headers } });
+
+const seeOther = (url, target, headers = {}) =>
+  new Response(null, {
+    status: 303,
+    headers: { location: new URL(target, url).toString(), 'cache-control': 'no-store', ...headers },
+  });
+
+/* Sign-in, sign-out and API writes must come from this site. */
+const sameOrigin = (request, url) =>
+  request.headers.get('origin') === url.origin &&
+  ['same-origin', null].includes(request.headers.get('sec-fetch-site'));
 
 async function readJson(request) {
   try {
@@ -30,37 +46,162 @@ async function readJson(request) {
   }
 }
 
-/* ---------------------------------------------------------------- *
- * auth — name + PIN, mapped to a workspace. No email, no sessions to
- * manage: a successful login just hands back the workspace id, which the
- * client adopts the same way it always adopted one.
- * ---------------------------------------------------------------- */
-
-async function handleRegister(request, env) {
-  const body = await readJson(request);
-  const name = auth.validateName(body.name);
-  if (!name) return json({ error: 'bad_name' }, 400);
-  const pin = auth.validatePin(body.pin);
-  if (!pin) return json({ error: 'bad_pin' }, 400);
-
-  if (await store.findUserByName(env.DB, name)) return json({ error: 'name_taken' }, 409);
-
-  const workspaceId = await store.createWorkspace(env.DB);
-  const user = await store.createUser(env.DB, name, await auth.hashPin(pin), workspaceId);
-  return json({ name: user.name, workspaceId: user.workspaceId }, 201);
+/** Reads a urlencoded form of at most `limit` bytes; null if it isn't one. */
+async function readForm(request, limit = 4096) {
+  if (!/^application\/x-www-form-urlencoded(?:;|$)/i.test(request.headers.get('content-type') || '')) return null;
+  if (Number(request.headers.get('content-length')) > limit) return null;
+  const raw = await request.text();
+  if (raw.length > limit) return null;
+  return new URLSearchParams(raw);
 }
 
-async function handleLogin(request, env) {
-  const body = await readJson(request);
-  const name = auth.validateName(body.name);
-  if (!name) return json({ error: 'bad_name' }, 400);
-  const pin = auth.validatePin(body.pin);
-  if (!pin) return json({ error: 'bad_pin' }, 400);
+const clientIp = (request) => request.headers.get('cf-connecting-ip') || 'unknown';
 
-  const user = await store.findUserByName(env.DB, name);
-  if (!user) return json({ error: 'no_such_user' }, 404);
-  if (!(await auth.verifyPin(pin, user.pinHash))) return json({ error: 'bad_credentials' }, 401);
-  return json({ name: user.name, workspaceId: user.workspaceId });
+/* ---------------------------------------------------------------- *
+ * sign-in
+ * ---------------------------------------------------------------- */
+
+// Where to go after signing in: a path on this site, never another host.
+function nextPath(value, url) {
+  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return HOME;
+  const target = new URL(value, url.origin);
+  if (target.origin !== url.origin || /^\/(log(in|out)|register|account)\b/.test(target.pathname)) return HOME;
+  return target.pathname + target.search;
+}
+
+const waitMessage = (wait) =>
+  'Too many attempts. Try again in ' + Math.ceil(wait / 60) + ' minute' + (wait > 60 ? 's' : '') + '.';
+
+async function loginRoute(request, url, env) {
+  if (request.method === 'GET' || request.method === 'HEAD') {
+    const next = nextPath(url.searchParams.get('next'), url);
+    if (await auth.currentUser(request, env.DB).catch(() => null)) return seeOther(url, next);
+    return pages.loginPage(next);
+  }
+  if (request.method !== 'POST') return text('Method not allowed', 405, { allow: 'GET, POST' });
+  if (!sameOrigin(request, url)) return text('Sign in from this site.', 403);
+  const form = await readForm(request);
+  if (!form) return text('Invalid request.', 400);
+
+  const name = (form.get('name') || '').trim().slice(0, auth.MAX_NAME);
+  const password = (form.get('password') || '').slice(0, auth.MAX_PASSWORD);
+  const next = nextPath(form.get('next'), url);
+  const ip = clientIp(request);
+  const rules = auth.signInRules(ip, name);
+  try {
+    const wait = await auth.lockedFor(env.DB, rules);
+    if (wait) return pages.loginPage(next, { error: waitMessage(wait), name, status: 429, headers: { 'retry-after': String(wait) } });
+
+    const user = name ? await store.findUserByName(env.DB, name) : null;
+    const result = await auth.checkCredentials(user, password);
+    if (!result) {
+      await auth.recordAttempt(env.DB, rules);
+      console.warn(JSON.stringify({ event: 'login_failed' }));
+      return pages.loginPage(next, { error: 'Incorrect name or password.', name, status: 401 });
+    }
+    await auth.clearFailures(env.DB, ip);
+    const token = await auth.createSession(env.DB, user);
+    const target = result === 'legacy' ? '/account/password' + (next === HOME ? '' : '?next=' + encodeURIComponent(next)) : next;
+    return seeOther(url, target, { 'set-cookie': auth.sessionCookie(token) });
+  } catch (err) {
+    console.error(JSON.stringify({ event: 'login_error', name: err.name, message: err.message }));
+    return pages.loginPage(next, { error: 'Sign-in is unavailable right now. Please try again.', name, status: 503 });
+  }
+}
+
+async function registerRoute(request, url, env) {
+  if (request.method === 'GET' || request.method === 'HEAD') {
+    const next = nextPath(url.searchParams.get('next'), url);
+    if (await auth.currentUser(request, env.DB).catch(() => null)) return seeOther(url, next);
+    return pages.registerPage(next);
+  }
+  if (request.method !== 'POST') return text('Method not allowed', 405, { allow: 'GET, POST' });
+  if (!sameOrigin(request, url)) return text('Register from this site.', 403);
+  const form = await readForm(request);
+  if (!form) return text('Invalid request.', 400);
+
+  const rawName = (form.get('name') || '').slice(0, 200);
+  const password = form.get('password') || '';
+  const next = nextPath(form.get('next'), url);
+  const shown = rawName.trim().slice(0, auth.MAX_NAME);
+  const fail = (error, status = 400, headers) => pages.registerPage(next, { error, name: shown, status, headers });
+
+  const name = auth.validateName(rawName);
+  if (!name) return fail('Enter a name of ' + auth.MAX_NAME + ' characters or fewer.');
+  if (!auth.validatePassword(password)) return fail('Use a password of ' + auth.MIN_PASSWORD + ' to ' + auth.MAX_PASSWORD + ' characters.');
+  if (password !== form.get('confirm')) return fail('The two passwords do not match.');
+
+  const rules = auth.registerRules(clientIp(request), Number(env.REGISTER_LIMIT) || 0);
+  try {
+    const wait = await auth.lockedFor(env.DB, rules);
+    if (wait) return fail(waitMessage(wait), 429, { 'retry-after': String(wait) });
+    if (await store.findUserByName(env.DB, name)) return fail('That name is already taken.', 409);
+
+    const passwordHash = await auth.hashPassword(password);
+    const workspaceId = await store.createWorkspace(env.DB);
+    let user;
+    try {
+      user = await store.createUser(env.DB, name, passwordHash, workspaceId);
+    } catch (err) {
+      // Lost a race for the same name between the check above and the insert.
+      if (/UNIQUE/i.test(String(err && err.message))) return fail('That name is already taken.', 409);
+      throw err;
+    }
+    await auth.recordAttempt(env.DB, rules);
+    const token = await auth.createSession(env.DB, user);
+    return seeOther(url, next, { 'set-cookie': auth.sessionCookie(token) });
+  } catch (err) {
+    console.error(JSON.stringify({ event: 'register_error', name: err.name, message: err.message }));
+    return fail('Creating accounts is unavailable right now. Please try again.', 503);
+  }
+}
+
+/* Accounts from the PIN era land here after signing in with their PIN. */
+async function passwordRoute(request, url, env, user) {
+  const next = nextPath(request.method === 'POST' ? null : url.searchParams.get('next'), url);
+  if (!user.needsPassword) return seeOther(url, next);
+  if (request.method === 'GET' || request.method === 'HEAD') return pages.passwordPage(next, user.name);
+  if (request.method !== 'POST') return text('Method not allowed', 405, { allow: 'GET, POST' });
+  if (!sameOrigin(request, url)) return text('Submit from this site.', 403);
+  const form = await readForm(request);
+  if (!form) return text('Invalid request.', 400);
+
+  const target = nextPath(form.get('next'), url);
+  const password = form.get('password') || '';
+  if (!auth.validatePassword(password)) {
+    return pages.passwordPage(target, user.name, { error: 'Use a password of ' + auth.MIN_PASSWORD + ' to ' + auth.MAX_PASSWORD + ' characters.', status: 400 });
+  }
+  if (password !== form.get('confirm')) {
+    return pages.passwordPage(target, user.name, { error: 'The two passwords do not match.', status: 400 });
+  }
+  const passwordHash = await auth.hashPassword(password);
+  await store.setPassword(env.DB, user.id, passwordHash);
+  // The new password signs out every other device that held a PIN session.
+  await auth.endAllSessions(env.DB, user.id);
+  const token = await auth.createSession(env.DB, { id: user.id, passwordHash });
+  return seeOther(url, target, { 'set-cookie': auth.sessionCookie(token) });
+}
+
+async function logoutRoute(request, url, env) {
+  if (request.method !== 'POST') return seeOther(url, HOME);
+  if (!sameOrigin(request, url)) return text('Sign out from this site.', 403);
+  await auth.endSession(request, env.DB).catch(() => {});
+  return seeOther(url, '/login', { 'set-cookie': auth.clearedCookie, 'clear-site-data': '"cache"' });
+}
+
+/* The app page, with the signed-in account written in ahead of sync.js so
+ * the store knows whose workspace it is before it first renders. */
+async function appPage(url, env, user) {
+  const asset = await env.ASSETS.fetch(new URL('/Pomodoro.dc.html', url));
+  if (!asset.ok) return asset;
+  const account = JSON.stringify({ name: user.name, workspaceId: user.workspaceId }).replace(/</g, '\\u003c');
+  const html = (await asset.text()).replace(
+    '<script src="./sync.js"></script>',
+    '<script>window.CADENCE_ACCOUNT=' + account + ';</script>\n<script src="./sync.js"></script>'
+  );
+  return new Response(html, {
+    headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-frame-options': 'DENY' },
+  });
 }
 
 /* ---------------------------------------------------------------- *
@@ -147,51 +288,77 @@ async function handleAnalytics(env, workspaceId, url) {
 
 const WORKSPACE_ROUTE = /^\/api\/workspaces\/([^/]+)\/(state|sessions|tasks|settings|analytics)$/;
 
+// Served without a session: the sign-in pages need the icon, and uptime checks need health.
+const PUBLIC_ROUTES = new Set(['/favicon.svg', '/favicon.ico', '/api/health']);
+
+async function route(request, env, url) {
+  const pathname = url.pathname.replace(/\/+$/, '') || '/';
+  const method = request.method;
+  const read = method === 'GET' || method === 'HEAD';
+
+  if (pathname === '/login') return loginRoute(request, url, env);
+  if (pathname === '/register') return registerRoute(request, url, env);
+  if (pathname === '/logout') return logoutRoute(request, url, env);
+
+  if (PUBLIC_ROUTES.has(pathname)) {
+    if (pathname === '/api/health') return json({ ok: true, at: Date.now() });
+    if (pathname === '/favicon.ico') return new Response(null, { status: 204 });
+    return env.ASSETS.fetch(request);
+  }
+
+  const user = await auth.currentUser(request, env.DB).catch((err) => {
+    console.error(JSON.stringify({ event: 'session_check_failed', name: err.name, message: err.message }));
+    return null;
+  });
+  if (!user) {
+    if (!read || pathname.startsWith('/api/')) return json({ error: 'signed_out', signIn: '/login' }, 401);
+    return seeOther(url, pathname === '/' ? '/login' : '/login?next=' + encodeURIComponent(url.pathname + url.search));
+  }
+
+  // An account still on its old PIN has to choose a password before anything else.
+  if (pathname === '/account/password') return passwordRoute(request, url, env, user);
+  if (user.needsPassword) {
+    if (!read || pathname.startsWith('/api/')) return json({ error: 'password_required' }, 403);
+    return seeOther(url, '/account/password');
+  }
+
+  if (pathname.startsWith('/api/')) {
+    if (!read && !sameOrigin(request, url)) return json({ error: 'cross_site' }, 403);
+
+    if (pathname === '/api/me' && read) return json({ name: user.name, workspaceId: user.workspaceId });
+
+    const wsMatch = pathname.match(WORKSPACE_ROUTE);
+    if (wsMatch) {
+      const [, workspaceId, resource] = wsMatch;
+      if (!UUID_RE.test(workspaceId)) return json({ error: 'bad_workspace_id' }, 400);
+      // The id in the path is no longer a credential on its own: it has to be this account's.
+      if (workspaceId.toLowerCase() !== String(user.workspaceId).toLowerCase()) return json({ error: 'forbidden' }, 403);
+      const workspace = await store.ensureWorkspace(env.DB, user.workspaceId);
+      if (!workspace) return json({ error: 'no_such_workspace' }, 404);
+
+      if (resource === 'state' && method === 'GET') return handleState(env, user.workspaceId, url);
+      if (resource === 'sessions' && method === 'POST') return handleSessions(request, env, user.workspaceId);
+      if (resource === 'tasks' && method === 'PUT') return handleTasks(request, env, user.workspaceId);
+      if (resource === 'settings' && method === 'PUT') return handleSettings(request, env, user.workspaceId);
+      if (resource === 'analytics' && method === 'GET') return handleAnalytics(env, user.workspaceId, url);
+    }
+    return json({ error: 'not_found' }, 404);
+  }
+
+  if (!read) return text('Method not allowed', 405, { allow: 'GET, HEAD' });
+  if (pathname === '/') return appPage(url, env, user);
+  if (/^\/Pomodoro\.dc(\.html)?$/.test(pathname)) return seeOther(url, '/');
+  return env.ASSETS.fetch(request);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const { pathname } = url;
-    const method = request.method;
-
     try {
-      if (pathname === '/' && method === 'GET') {
-        return env.ASSETS.fetch(new URL('/Pomodoro.dc.html', url));
-      }
-
-      if (pathname === '/favicon.ico') return new Response(null, { status: 204 });
-
-      if (pathname === '/api/health' && method === 'GET') {
-        return json({ ok: true, at: Date.now() });
-      }
-
-      if (pathname === '/api/auth/register' && method === 'POST') return handleRegister(request, env);
-      if (pathname === '/api/auth/login' && method === 'POST') return handleLogin(request, env);
-
-      if (pathname === '/api/workspaces' && method === 'POST') {
-        return json({ id: await store.createWorkspace(env.DB) }, 201);
-      }
-
-      const wsMatch = pathname.match(WORKSPACE_ROUTE);
-      if (wsMatch) {
-        const [, workspaceId, resource] = wsMatch;
-        if (!UUID_RE.test(workspaceId)) return json({ error: 'bad_workspace_id' }, 400);
-        const workspace = await store.ensureWorkspace(env.DB, workspaceId);
-        if (!workspace) return json({ error: 'no_such_workspace' }, 404);
-
-        if (resource === 'state' && method === 'GET') return handleState(env, workspaceId, url);
-        if (resource === 'sessions' && method === 'POST') return handleSessions(request, env, workspaceId);
-        if (resource === 'tasks' && method === 'PUT') return handleTasks(request, env, workspaceId);
-        if (resource === 'settings' && method === 'PUT') return handleSettings(request, env, workspaceId);
-        if (resource === 'analytics' && method === 'GET') return handleAnalytics(env, workspaceId, url);
-      }
-
-      if (pathname.startsWith('/api/')) return json({ error: 'not_found' }, 404);
-
-      // Any other non-API path that Assets didn't already serve.
-      return env.ASSETS.fetch(request);
+      return await route(request, env, url);
     } catch (err) {
-      console.error('[api]', method, pathname, err);
-      return json({ error: 'server_error' }, 500);
+      console.error('[worker]', request.method, url.pathname, err);
+      return url.pathname.startsWith('/api/') ? json({ error: 'server_error' }, 500) : text('Something went wrong.', 500);
     }
   },
 };

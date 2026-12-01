@@ -169,27 +169,38 @@ async function getSettings(db, workspaceId) {
  * users
  * ------------------------------------------------------------------ */
 
-/** `pinHash` is opaque here — src/auth.js owns hashing/verifying. */
-async function createUser(db, name, pinHash, workspaceId) {
+/** Hashes are opaque here — src/auth.js owns hashing and verifying. */
+async function createUser(db, name, passwordHash, workspaceId) {
   const id = newId();
   const now = Date.now();
   await db
-    .prepare('INSERT INTO users (id, name, name_lower, pin_hash, workspace_id, created_at) VALUES (?, ?, ?, ?, ?, ?)')
-    .bind(id, name, name.toLowerCase(), pinHash, workspaceId, now)
+    .prepare(
+      'INSERT INTO users (id, name, name_lower, password_hash, workspace_id, created_at) VALUES (?, ?, ?, ?, ?, ?)'
+    )
+    .bind(id, name, name.toLowerCase(), passwordHash, workspaceId, now)
     .run();
-  return { id, name, workspaceId, createdAt: now };
+  return { id, name, workspaceId, passwordHash, pinHash: null, createdAt: now };
 }
 
-async function findUserByName(db, name) {
-  const row = await db.prepare('SELECT * FROM users WHERE name_lower = ?').bind(String(name).toLowerCase()).first();
-  if (!row) return null;
-  return {
+const rowToUser = (row) =>
+  row && {
     id: row.id,
     name: row.name,
+    passwordHash: row.password_hash,
     pinHash: row.pin_hash,
     workspaceId: row.workspace_id,
     createdAt: row.created_at,
   };
+
+async function findUserByName(db, name) {
+  return rowToUser(
+    await db.prepare('SELECT * FROM users WHERE name_lower = ?').bind(String(name).toLowerCase()).first()
+  );
+}
+
+/** Sets a new password and drops any legacy PIN hash. */
+async function setPassword(db, userId, passwordHash) {
+  await db.prepare('UPDATE users SET password_hash = ?, pin_hash = NULL WHERE id = ?').bind(passwordHash, userId).run();
 }
 
 module.exports = {
@@ -204,4 +215,5 @@ module.exports = {
   getSettings,
   createUser,
   findUserByName,
+  setPassword,
 };
