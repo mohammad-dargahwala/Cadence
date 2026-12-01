@@ -14,23 +14,31 @@ Pin a task to show it on the timer. Tasks can be added, completed, or deleted. N
 
 Analytics count focus intervals with at least a minute recorded, including ones ended with Skip. Breaks are saved but left out of focus totals. The Analytics tab shows daily time, session counts, streaks, weekly totals, and a category breakdown.
 
+## Keyboard and tab
+
+On the timer: **Space** starts or pauses, **R** resets the interval, **S** skips, **1 / 2 / 3** choose focus, short break or long break, **T** cycles themes (Shift+T goes back), **?** lists shortcuts, and **Esc** closes dialogs or stops the alarm. While an interval is running or paused, the browser tab shows the countdown and a progress-ring icon.
+
 ## Themes and minimalist settings
 
-Nine named worlds, each with its own moving artwork and countdown dial:
+Nine named worlds. Each has its own motion, its own interface style (type, shapes, buttons and a glyph), and a story that follows your focus block. When a block ends, each world marks it in its own way, and starting or pausing sends a ripple through it.
 
-- **Nebula Bloom** — evolving violet and turquoise gas clouds and a luminous starlit lens.
-- **Event Horizon** — an incandescent accretion disk, a bent halo and a dark timekeeping core.
-- **Painted Valley** — oil-brushed mountains, soft Gaussian mist and flowing water, with a warm landscape medallion.
-- **Abyssal Ballet** — translucent jellyfish with independently moving tentacles, and a glowing bell-shaped dial.
-- **Lantern Drift** — rising paper lanterns over a twilight lake and a warm ribbed paper timer.
-- **Cherry Blossom** — wind-carried petals and a blossom lens.
-- **Rivers of Color** — evolving marbled pigment and a morphing paint droplet.
-- **Stardust** — integrated particle trails and precessing orbital rings.
-- **Firefly Grove** — layered woodland and a glass fern terrarium.
+| World | How it moves | Over a focus block | When it ends |
+|---|---|---|---|
+| **Nebula Bloom** | Gas that breathes; new stars flare and settle | A star ignites for every fortieth of the block | Supernova |
+| **Event Horizon** | Starlight bends around the hole; the near side of the disk is brighter | The disk tightens and heats up | Photon-ring flare and shockwave |
+| **Painted Valley** | Cloud shadows cross the painting; birds pass in formation | Morning light ripens to golden hour | Sunbeams |
+| **Abyssal Ballet** | Jellyfish swim in pulses: contract, surge, coast | You sink deeper; the water darkens and glows | The swarm lights up in a wave |
+| **Lantern Drift** | Lanterns sway, flicker and reflect at three depths | Lanterns are released from the lake | A burst of lanterns |
+| **Cherry Blossom** | Calm spells and gusts; petals tumble in 3D | Petals gather on the ground | A whirlwind |
+| **Rivers of Color** | Laminar marbling you can drag with the cursor | The colour saturates | A marbling comb |
+| **Stardust** | True orbits that precess; occasional shooting stars | Orbits gather into a ring | A meteor shower |
+| **Firefly Grove** | Fireflies wander and blink | Their blinks fall into step (Kuramoto coupling) | Every firefly flashes at once |
+
+The cursor also stirs most worlds: petals scatter, fireflies come closer, jellyfish veer away, starlight bends. Switching theme opens the new world as a circle from where you clicked.
 
 The old Graphite, Ember, Mist and Clay selections are retired. Saved Graphite maps to Nebula Bloom, Ember to Lantern Drift, and Mist/Clay to Painted Valley. Existing animated selections stay intact.
 
-The scenes use local canvas artwork, evolving GPU gas/pigment fields and canvas fallbacks. A shared, accumulated art clock keeps backgrounds and timers continuous through settings/sync updates, pace changes and pause/resume. Smooth nonperiodic fields and independently regenerated travelers give each new lantern, jellyfish, ripple and particle a fresh route; entrances and exits fade without a scene restart. Particle trails use elapsed-time fading, and the shared GPU drawing buffer stays allocated between background, timer and thumbnail renders. Main scenes and timer artwork follow display frames. Painted Valley layers moving mist, light and water over a bundled oil painting created with the built-in image generation tool; its prompt is in `public/art/README.md`. Minimalist settings control backgrounds, motion, timer artwork, cursor effects, details and sounds. Flow mode runs while the timer is idle. Choose Gentle, Fluid or Expressive pace, pause it explicitly, or enable Follow system reduced motion. Settings links to a music-free gallery at `/living-themes.html`, with a scene-only view and countdown scrubber. Only visible gallery scenes animate.
+The scenes use local canvas artwork, evolving GPU gas/pigment fields and canvas fallbacks. A shared, accumulated art clock keeps backgrounds and timers continuous through settings/sync updates, pace changes and pause/resume. Smooth nonperiodic fields and independently regenerated travelers give each new lantern, jellyfish, ripple and particle a fresh route; entrances and exits fade without a scene restart. Particle trails use elapsed-time fading, and the shared GPU drawing buffer stays allocated between background, timer and thumbnail renders. Main scenes and timer artwork follow display frames. Painted Valley layers moving mist, light and water over a bundled oil painting created with the built-in image generation tool; its prompt is in `public/art/README.md`. Minimalist settings control backgrounds, motion, timer artwork, cursor effects, details, sounds and **Immersive focus**, which fades the controls during a running focus block until you move the pointer or press a key. With motion off, scenes stay still and no flourishes play. Theme previews in Settings render a still frame and animate only while pointed at. Flow mode runs while the timer is idle. Choose Gentle, Fluid or Expressive pace, pause it explicitly, or enable Follow system reduced motion. Settings links to a music-free gallery at `/living-themes.html`, with a scene-only view, a time-remaining scrubber that drives each world's story, and buttons to preview the start ripple and completion flourish. Only visible gallery scenes animate.
 
 Visual references include [NASA's black hole accretion disk visualization](https://svs.gsfc.nasa.gov/13326/), [Webb's Cosmic Cliffs](https://esawebb.org/images/weic2205a/), and [Cézanne's mountain/valley oil painting at the Met](https://www.metmuseum.org/art/collection/search/435877). These inform the original generated compositions; no reference images or videos are embedded. The black hole is an artistic interpretation. Earlier scenes take inspiration from [Refik Anadol](https://refikanadol.com/works/unsupervised/) and [teamLab](https://www.teamlab.art/).
 

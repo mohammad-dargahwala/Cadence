@@ -44,4 +44,20 @@ for(const [retired,replacement]of Object.entries({graphite:'nebula',ember:'lante
   assert.equal(env.window.CadenceWorlds.resolve(retired),replacement,'retired preferences migrate');assert(!ids.includes(retired),'retired theme removed from picker');
 }
 assert.equal(env.window.CadenceWorlds.resolve('unknown'),'nebula','unknown preferences use a valid world');
-console.log('Nine distinct evolving scenes and countdown dials render at phone/desktop sizes; retired preferences migrate safely.');
+// Each world tells the story of a block, marks its end, and lets the flourish go.
+const Flow=env.window.CadenceFlow,A=env.window.CadenceAtmospheres;
+const ops=(draw)=>{const c=context();draw(c);return JSON.stringify(c.ops);};
+for(const id of ids){
+  const scene=story=>Flow.makeScene({story,progress:story,now:100});
+  const early=ops(c=>A.draw(c,1440,900,30,id,scene(.1))),late=ops(c=>A.draw(c,1440,900,30,id,scene(.9)));
+  assert(early!==late,'the scene changes across a focus block: '+id);
+  const live=Flow.makeScene({now:101,events:[{name:'complete',x:.5,y:.45,at:100}]});
+  const expired=Flow.makeScene({now:120,events:[{name:'complete',x:.5,y:.45,at:100}]});
+  const quiet=Flow.makeScene({now:120});
+  const both=(sc)=>ops(c=>A.draw(c,1440,900,30,id,sc))+ops(c=>A.drawTimer(c,340,340,30,id,.5,sc));
+  assert(both(live)!==both(quiet),'completion has a flourish: '+id);
+  assert(both(expired)===both(quiet),'the flourish ends: '+id);
+  const ripple=Flow.makeScene({now:100.4,events:[{name:'start',x:.5,y:.45,at:100}]});
+  assert(ops(c=>A.draw(c,1440,900,30,id,ripple))!==ops(c=>A.draw(c,1440,900,30,id,quiet)),'starting the timer ripples through the world: '+id);
+}
+console.log('Nine distinct evolving scenes and countdown dials render at phone/desktop sizes; each tells the story of a block, flourishes at completion and ripples on start; retired preferences migrate safely.');

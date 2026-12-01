@@ -21,7 +21,7 @@
 <helmet data-dc-atomics>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700&family=IBM+Plex+Mono:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#0e1013;--bg2:#14171c;--card:rgba(255,255,255,.045);--card-b:rgba(255,255,255,.09);
@@ -53,29 +53,29 @@ a:hover{color:var(--accent2)}
  <div class="app-shell" style="position:relative;max-width:1120px;margin:0 auto;padding:0 32px 72px">
 
     <sc-if value="{{ signedOut }}" hint-placeholder-val="{{ false }}">
-      <section style="display:flex;flex-direction:column;align-items:center;gap:26px;padding:96px 0 0">
+      <section class="c-view" style="display:flex;flex-direction:column;align-items:center;gap:26px;padding:96px 0 0">
         <div style="display:flex;align-items:center;gap:12px">
-          <div style="width:30px;height:30px;border-radius:9px;background:var(--accent);box-shadow:0 8px 22px -4px var(--glow)"></div>
+          <div class="c-logo" aria-hidden="true"></div>
           <div style="display:flex;flex-direction:column;gap:2px">
             <span style="font:600 15px/1 'Instrument Sans',sans-serif;letter-spacing:-.015em">Cadence</span>
             <span style="font:400 10px/1 'IBM Plex Mono',monospace;color:var(--fg3);letter-spacing:.14em">POMODORO</span>
           </div>
         </div>
 
-        <div style="display:flex;flex-direction:column;gap:20px;width:360px;padding:26px;background:var(--card);border:1px solid var(--card-b);border-radius:18px;backdrop-filter:blur(20px)">
+        <div class="c-card" style="display:flex;flex-direction:column;gap:20px;width:360px;padding:26px;background:var(--card);border:1px solid var(--card-b);border-radius:18px;backdrop-filter:blur(20px)">
           <div style="display:flex;flex-direction:column;gap:6px">
-            <span style="font:600 14px 'Instrument Sans',sans-serif;color:var(--fg)">{{ authTitle }}</span>
+            <span class="c-h" style="font:600 14px 'Instrument Sans',sans-serif;color:var(--fg)">{{ authTitle }}</span>
             <span style="font:400 12.5px/1.6 'Instrument Sans',sans-serif;color:var(--fg2)">{{ authBlurb }}</span>
           </div>
 
           <div style="display:flex;flex-direction:column;gap:9px">
-            <span style="font:400 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:var(--fg3)">NAME</span>
-            <input value="{{ authName }}" onChange="{{ onAuthName }}" onKeyDown="{{ onAuthKey }}" placeholder="What should we call you?" style="height:44px;padding:0 16px;background:var(--pill);border:1px solid var(--card-b);border-radius:13px;color:var(--fg);font:400 13.5px 'Instrument Sans',sans-serif;outline:none" style-focus="border-color:var(--accent)">
+            <span class="c-label" style="font:400 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:var(--fg3)">NAME</span>
+            <input class="c-input" value="{{ authName }}" onChange="{{ onAuthName }}" onKeyDown="{{ onAuthKey }}" placeholder="What should we call you?" style="height:44px;padding:0 16px;background:var(--pill);border:1px solid var(--card-b);border-radius:13px;color:var(--fg);font:400 13.5px 'Instrument Sans',sans-serif;outline:none" style-focus="border-color:var(--accent)">
           </div>
 
           <div style="display:flex;flex-direction:column;gap:9px">
-            <span style="font:400 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:var(--fg3)">PIN</span>
-            <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" value="{{ authPass }}" onChange="{{ onAuthPass }}" onKeyDown="{{ onAuthKey }}" placeholder="4–8 digit PIN" style="height:44px;padding:0 16px;background:var(--pill);border:1px solid var(--card-b);border-radius:13px;color:var(--fg);font:400 13.5px 'Instrument Sans',sans-serif;outline:none" style-focus="border-color:var(--accent)">
+            <span class="c-label" style="font:400 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:var(--fg3)">PIN</span>
+            <input class="c-input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" value="{{ authPass }}" onChange="{{ onAuthPass }}" onKeyDown="{{ onAuthKey }}" placeholder="4–8 digit PIN" style="height:44px;padding:0 16px;background:var(--pill);border:1px solid var(--card-b);border-radius:13px;color:var(--fg);font:400 13.5px 'Instrument Sans',sans-serif;outline:none" style-focus="border-color:var(--accent)">
           </div>
 
           <sc-if value="{{ hasAuthError }}" hint-placeholder-val="{{ false }}">
@@ -85,7 +85,7 @@ a:hover{color:var(--accent2)}
             </div>
           </sc-if>
 
-          <button data-magnet="1" onClick="{{ submitAuth }}" disabled="{{ authBusy }}" style="height:44px;border:0;border-radius:13px;background:var(--accent);color:var(--btn-fg);font:600 13px 'Instrument Sans',sans-serif;opacity:{{ authOpacity }};transition:transform .22s cubic-bezier(.34,1.56,.64,1),opacity .25s" style-active="transform:scale(.97)">{{ authSubmitLabel }}</button>
+          <button class="c-btn-primary" data-magnet="1" onClick="{{ submitAuth }}" disabled="{{ authBusy }}" style="height:44px;border:0;border-radius:13px;background:var(--accent);color:var(--btn-fg);font:600 13px 'Instrument Sans',sans-serif;opacity:{{ authOpacity }};transition:transform .22s cubic-bezier(.34,1.56,.64,1),opacity .25s" style-active="transform:scale(.97)">{{ authSubmitLabel }}</button>
 
           <div style="display:flex;align-items:center;justify-content:center;gap:7px">
             <span style="font:400 12px 'Instrument Sans',sans-serif;color:var(--fg3)">{{ authSwitchPrompt }}</span>
@@ -100,14 +100,14 @@ a:hover{color:var(--accent2)}
     <sc-if value="{{ signedIn }}" hint-placeholder-val="{{ true }}">
     <header style="display:flex;align-items:center;justify-content:space-between;gap:24px;padding:28px 0 26px">
       <div style="display:flex;align-items:center;gap:12px">
-        <div style="width:30px;height:30px;border-radius:9px;background:var(--accent);box-shadow:0 8px 22px -4px var(--glow)"></div>
+        <div class="c-logo" aria-hidden="true"></div>
         <div style="display:flex;flex-direction:column;gap:2px">
           <span style="font:600 15px/1 'Instrument Sans',sans-serif;letter-spacing:-.015em">Cadence</span>
           <span style="font:400 10px/1 'IBM Plex Mono',monospace;color:var(--fg3);letter-spacing:.14em">POMODORO</span>
         </div>
       </div>
 
-      <nav style="position:relative;display:flex;gap:0;background:var(--card);border:1px solid var(--card-b);border-radius:15px;padding:4px;backdrop-filter:blur(20px)">
+      <nav class="c-nav" style="position:relative;display:flex;gap:0;background:var(--card);border:1px solid var(--card-b);border-radius:15px;padding:4px;backdrop-filter:blur(20px)">
         <div style="position:absolute;top:4px;left:4px;width:106px;height:36px;border-radius:11px;background:var(--pill);transition:transform .5s cubic-bezier(.34,1.4,.5,1);transform:translateX({{ pillX }}px)"></div>
         <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4">
           <button data-magnet="1" onClick="{{ t.go }}" style="position:relative;width:106px;height:36px;border:0;background:transparent;border-radius:11px;font:500 12.5px 'Instrument Sans',sans-serif;letter-spacing:-.005em;white-space:nowrap;color:{{ t.c }};transition:color .3s">{{ t.label }}</button>
@@ -115,21 +115,20 @@ a:hover{color:var(--accent2)}
       </nav>
 
       <div style="position:relative;display:flex;align-items:center;gap:10px">
-        <button data-magnet="1" onClick="{{ toggleThemeMenu }}" style="display:flex;align-items:center;gap:9px;height:38px;padding:0 14px;background:var(--card);border:1px solid var(--card-b);border-radius:12px;color:var(--fg2);font:500 12px 'Instrument Sans',sans-serif;backdrop-filter:blur(20px);transition:transform .2s cubic-bezier(.34,1.56,.64,1)" style-hover="color:var(--fg)" style-active="transform:scale(.94)">
-          <span style="width:12px;height:12px;border-radius:4px;background:var(--accent)"></span>
+        <button class="c-btn theme-button" data-magnet="1" onClick="{{ toggleThemeMenu }}" style="display:flex;align-items:center;gap:9px;height:38px;padding:0 14px;background:var(--card);border:1px solid var(--card-b);border-radius:12px;color:var(--fg2);font:500 12px 'Instrument Sans',sans-serif;backdrop-filter:blur(20px);transition:transform .2s cubic-bezier(.34,1.56,.64,1)" style-hover="color:var(--fg)" style-active="transform:scale(.94)">
+          <span class="c-glyph" style="width:14px;height:14px" aria-hidden="true"></span>
           {{ themeName }}
           <span style="font:400 9px 'IBM Plex Mono',monospace;color:var(--fg3)">▾</span>
         </button>
         <sc-if value="{{ themeMenuOpen }}" hint-placeholder-val="{{ false }}">
-          <div style="position:absolute;top:46px;right:0;width:196px;padding:6px;background:var(--bg2);border:1px solid var(--card-b);border-radius:14px;box-shadow:0 24px 60px -18px rgba(0,0,0,.55);z-index:50;animation:tin .38s cubic-bezier(.34,1.4,.5,1)">
+          <div class="c-menu theme-menu" style="position:absolute;top:46px;right:0;width:268px;max-height:min(560px,calc(100vh - 120px));overflow-y:auto;padding:6px;background:var(--bg2);border:1px solid var(--card-b);border-radius:14px;box-shadow:0 24px 60px -18px rgba(0,0,0,.55);z-index:50;animation:tin .38s cubic-bezier(.34,1.4,.5,1)">
             <sc-for list="{{ themeList }}" as="th" hint-placeholder-count="4">
               <button data-magnet="1" onClick="{{ th.go }}" style="display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;background:{{ th.bg }};border:0;border-radius:10px;color:{{ th.c }};font:500 12.5px 'Instrument Sans',sans-serif;text-align:left" style-hover="background:var(--pill)">
-                <span style="display:flex;gap:3px">
-                  <span style="width:10px;height:10px;border-radius:3px;background:{{ th.s1 }}"></span>
-                  <span style="width:10px;height:10px;border-radius:3px;background:{{ th.s2 }}"></span>
-                  <span style="width:10px;height:10px;border-radius:3px;background:{{ th.s3 }}"></span>
+                <span class="theme-preview mini" data-scene="{{ th.id }}" style="background:{{ th.preview }}"></span>
+                <span style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0">
+                  <span>{{ th.name }}</span>
+                  <span class="theme-status">{{ th.status }}</span>
                 </span>
-                <span style="flex:1">{{ th.name }}</span>
                 <span style="font:400 10px 'IBM Plex Mono',monospace;color:{{ th.tick }}">●</span>
               </button>
             </sc-for>
@@ -139,8 +138,8 @@ a:hover{color:var(--accent2)}
     </header>
 
     <sc-if value="{{ isTimer }}" hint-placeholder-val="{{ true }}">
-      <section style="display:flex;flex-direction:column;align-items:center;gap:30px;padding:26px 0 0">
-        <div style="display:flex;gap:6px;padding:5px;background:var(--card);border:1px solid var(--card-b);border-radius:14px;backdrop-filter:blur(20px)">
+      <section class="c-view" style="display:flex;flex-direction:column;align-items:center;gap:30px;padding:26px 0 0">
+        <div class="c-segment mode-tabs" style="display:flex;gap:6px;padding:5px;background:var(--card);border:1px solid var(--card-b);border-radius:14px;backdrop-filter:blur(20px)">
           <sc-for list="{{ modes }}" as="m" hint-placeholder-count="3">
             <button data-magnet="1" onClick="{{ m.go }}" style="height:34px;padding:0 20px;border:0;border-radius:10px;white-space:nowrap;background:{{ m.bg }};color:{{ m.c }};font:500 12.5px 'Instrument Sans',sans-serif;transition:background .3s,color .3s,transform .2s cubic-bezier(.34,1.56,.64,1)" style-active="transform:scale(.93)">{{ m.label }}</button>
           </sc-for>
@@ -157,48 +156,49 @@ a:hover{color:var(--accent2)}
 
         <div class="timer-detail" style="display:flex;align-items:center;gap:9px">
           <sc-for list="{{ dots }}" as="d" hint-placeholder-count="4">
-            <span style="width:{{ d.w }}px;height:8px;border-radius:999px;background:{{ d.bg }};transition:all .4s cubic-bezier(.34,1.4,.5,1)"></span>
+            <span class="c-dot" style="width:{{ d.w }}px;height:8px;border-radius:999px;background:{{ d.bg }};transition:all .4s cubic-bezier(.34,1.4,.5,1)"></span>
           </sc-for>
           <span style="margin-left:6px;font:400 11px 'IBM Plex Mono',monospace;color:var(--fg3);letter-spacing:.08em">{{ roundText }}</span>
         </div>
 
         <div class="timer-actions" style="display:flex;align-items:center;gap:12px">
-          <button data-magnet="1" onClick="{{ toggleRun }}" style="height:52px;min-width:158px;padding:0 34px;border:0;border-radius:16px;background:var(--accent);color:var(--btn-fg);font:600 14.5px 'Instrument Sans',sans-serif;letter-spacing:-.01em;box-shadow:0 16px 34px -12px var(--glow);transition:transform .22s cubic-bezier(.34,1.56,.64,1),box-shadow .3s" style-hover="transform:translateY(-2px) scale(1.02)" style-active="transform:scale(.93)">{{ runLabel }}</button>
-          <button data-magnet="1" onClick="{{ reset }}" style="height:52px;padding:0 22px;border:1px solid var(--card-b);border-radius:16px;background:var(--card);color:var(--fg2);font:500 13.5px 'Instrument Sans',sans-serif;transition:transform .22s cubic-bezier(.34,1.56,.64,1),color .25s" style-hover="color:var(--fg)" style-active="transform:scale(.93)">Reset</button>
-          <button data-magnet="1" onClick="{{ skip }}" style="height:52px;padding:0 22px;border:1px solid var(--card-b);border-radius:16px;background:var(--card);color:var(--fg2);font:500 13.5px 'Instrument Sans',sans-serif;transition:transform .22s cubic-bezier(.34,1.56,.64,1),color .25s" style-hover="color:var(--fg)" style-active="transform:scale(.93)">Skip</button>
-          <button data-magnet="1" onClick="{{ resetAll }}" style="height:52px;padding:0 22px;border:1px solid var(--card-b);border-radius:16px;background:transparent;color:var(--fg3);font:500 13.5px 'Instrument Sans',sans-serif;transition:transform .22s cubic-bezier(.34,1.56,.64,1),color .25s" style-hover="color:var(--fg2)" style-active="transform:scale(.93)">Reset all</button>
+          <button class="c-btn-primary" data-magnet="1" onClick="{{ toggleRun }}" style="height:52px;min-width:158px;padding:0 34px;border:0;border-radius:16px;background:var(--accent);color:var(--btn-fg);font:600 14.5px 'Instrument Sans',sans-serif;letter-spacing:-.01em;box-shadow:0 16px 34px -12px var(--glow);transition:transform .22s cubic-bezier(.34,1.56,.64,1),box-shadow .3s" style-hover="transform:translateY(-2px) scale(1.02)" style-active="transform:scale(.93)">{{ runLabel }}</button>
+          <button class="c-btn" data-magnet="1" onClick="{{ reset }}" style="height:52px;padding:0 22px;border:1px solid var(--card-b);border-radius:16px;background:var(--card);color:var(--fg2);font:500 13.5px 'Instrument Sans',sans-serif;transition:transform .22s cubic-bezier(.34,1.56,.64,1),color .25s" style-hover="color:var(--fg)" style-active="transform:scale(.93)">Reset</button>
+          <button class="c-btn" data-magnet="1" onClick="{{ skip }}" style="height:52px;padding:0 22px;border:1px solid var(--card-b);border-radius:16px;background:var(--card);color:var(--fg2);font:500 13.5px 'Instrument Sans',sans-serif;transition:transform .22s cubic-bezier(.34,1.56,.64,1),color .25s" style-hover="color:var(--fg)" style-active="transform:scale(.93)">Skip</button>
+          <button class="c-btn c-btn-ghost" data-magnet="1" onClick="{{ resetAll }}" style="height:52px;padding:0 22px;border:1px solid var(--card-b);border-radius:16px;background:transparent;color:var(--fg3);font:500 13.5px 'Instrument Sans',sans-serif;transition:transform .22s cubic-bezier(.34,1.56,.64,1),color .25s" style-hover="color:var(--fg2)" style-active="transform:scale(.93)">Reset all</button>
         </div>
 
         <sc-if value="{{ hasActive }}" hint-placeholder-val="{{ true }}">
-          <div class="timer-detail" style="display:flex;align-items:center;gap:12px;padding:11px 18px 11px 14px;background:var(--card);border:1px solid var(--card-b);border-radius:14px;backdrop-filter:blur(20px)">
+          <div class="c-card timer-detail" style="display:flex;align-items:center;gap:12px;padding:11px 18px 11px 14px;background:var(--card);border:1px solid var(--card-b);border-radius:14px;backdrop-filter:blur(20px)">
             <span style="width:7px;height:7px;border-radius:999px;background:var(--accent);box-shadow:0 0 12px var(--glow)"></span>
-            <span style="font:400 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:var(--fg3)">ACTIVE TARGET</span>
+            <span class="c-label" style="font:400 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:var(--fg3)">ACTIVE TARGET</span>
             <span style="font:500 13.5px 'Instrument Sans',sans-serif;white-space:nowrap;color:var(--fg)">{{ activeTaskName }}</span>
             <span style="font:400 11.5px 'Instrument Sans',sans-serif;color:var(--fg3)">{{ activeTaskCat }}</span>
           </div>
         </sc-if>
         <sc-if value="{{ noActive }}" hint-placeholder-val="{{ false }}">
-          <button class="timer-detail" data-magnet="1" onClick="{{ goTasks }}" style="padding:11px 18px;background:transparent;border:1px dashed var(--card-b);border-radius:14px;color:var(--fg3);font:400 12.5px 'Instrument Sans',sans-serif;transition:color .25s" style-hover="color:var(--fg2)">No active target — pin one in Tasks</button>
+          <button class="timer-detail c-btn" data-magnet="1" onClick="{{ goTasks }}" style="padding:11px 18px;background:transparent;border:1px dashed var(--card-b);border-radius:14px;color:var(--fg3);font:400 12.5px 'Instrument Sans',sans-serif;transition:color .25s" style-hover="color:var(--fg2)">No active target — pin one in Tasks</button>
         </sc-if>
+        <button class="shortcut-hint" onClick="{{ toggleHelp }}" aria-label="Show keyboard shortcuts">Space to start · <kbd class="c-kbd">?</kbd> for shortcuts</button>
       </section>
     </sc-if>
 
     <sc-if value="{{ isStats }}" hint-placeholder-val="{{ false }}">
-      <section style="display:flex;flex-direction:column;gap:18px;padding:8px 0 0">
+      <section class="c-view" style="display:flex;flex-direction:column;gap:18px;padding:8px 0 0">
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px">
           <sc-for list="{{ metrics }}" as="k" hint-placeholder-count="4">
-            <div data-magnet="1" style="display:flex;flex-direction:column;gap:10px;padding:20px;background:var(--card);border:1px solid var(--card-b);border-radius:18px;backdrop-filter:blur(20px);transition:transform .3s cubic-bezier(.34,1.4,.5,1)" style-hover="transform:translateY(-3px)">
-              <span style="font:400 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:var(--fg3)">{{ k.label }}</span>
-              <span style="font:500 32px/1 'IBM Plex Mono',monospace;letter-spacing:-.04em;color:var(--fg)">{{ k.value }}</span>
+            <div class="c-card" data-magnet="1" style="display:flex;flex-direction:column;gap:10px;padding:20px;background:var(--card);border:1px solid var(--card-b);border-radius:18px;backdrop-filter:blur(20px);transition:transform .3s cubic-bezier(.34,1.4,.5,1)" style-hover="transform:translateY(-3px)">
+              <span class="c-label" style="font:400 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:var(--fg3)">{{ k.label }}</span>
+              <span class="c-metric" style="font:500 32px/1 'IBM Plex Mono',monospace;letter-spacing:-.04em;color:var(--fg)">{{ k.value }}</span>
               <span style="font:400 11.5px 'Instrument Sans',sans-serif;color:{{ k.dc }}">{{ k.delta }}</span>
             </div>
           </sc-for>
         </div>
 
         <div style="display:grid;grid-template-columns:1.55fr 1fr;gap:16px">
-          <div style="display:flex;flex-direction:column;gap:22px;padding:24px;background:var(--card);border:1px solid var(--card-b);border-radius:18px;backdrop-filter:blur(20px)">
+          <div class="c-card" style="display:flex;flex-direction:column;gap:22px;padding:24px;background:var(--card);border:1px solid var(--card-b);border-radius:18px;backdrop-filter:blur(20px)">
             <div style="display:flex;align-items:baseline;justify-content:space-between">
-              <span style="font:600 14px 'Instrument Sans',sans-serif;color:var(--fg)">Focus hours this week</span>
+              <span class="c-h" style="font:600 14px 'Instrument Sans',sans-serif;color:var(--fg)">Focus hours this week</span>
               <span style="font:400 11px 'IBM Plex Mono',monospace;color:var(--fg3);letter-spacing:.08em">{{ weekTotal }}</span>
             </div>
             <div style="display:flex;align-items:flex-end;gap:14px;height:186px">
@@ -212,8 +212,8 @@ a:hover{color:var(--accent2)}
             </div>
           </div>
 
-          <div style="display:flex;flex-direction:column;gap:20px;padding:24px;background:var(--card);border:1px solid var(--card-b);border-radius:18px;backdrop-filter:blur(20px)">
-            <span style="font:600 14px 'Instrument Sans',sans-serif;color:var(--fg)">By category</span>
+          <div class="c-card" style="display:flex;flex-direction:column;gap:20px;padding:24px;background:var(--card);border:1px solid var(--card-b);border-radius:18px;backdrop-filter:blur(20px)">
+            <span class="c-h" style="font:600 14px 'Instrument Sans',sans-serif;color:var(--fg)">By category</span>
             <div style="display:flex;align-items:center;justify-content:center;padding:4px 0">
               <div style="position:relative;width:152px;height:152px;border-radius:50%;background:{{ donut }}">
                 <div style="position:absolute;inset:26px;border-radius:50%;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">
@@ -237,15 +237,15 @@ a:hover{color:var(--accent2)}
     </sc-if>
 
     <sc-if value="{{ isTasks }}" hint-placeholder-val="{{ false }}">
-      <section style="display:grid;grid-template-columns:1.6fr 1fr;gap:16px;padding:8px 0 0;align-items:start">
-        <div style="display:flex;flex-direction:column;gap:16px;padding:24px;background:var(--card);border:1px solid var(--card-b);border-radius:18px;backdrop-filter:blur(20px)">
+      <section class="c-view" style="display:grid;grid-template-columns:1.6fr 1fr;gap:16px;padding:8px 0 0;align-items:start">
+        <div class="c-card" style="display:flex;flex-direction:column;gap:16px;padding:24px;background:var(--card);border:1px solid var(--card-b);border-radius:18px;backdrop-filter:blur(20px)">
           <div style="display:flex;align-items:baseline;justify-content:space-between">
-            <span style="font:600 14px 'Instrument Sans',sans-serif;color:var(--fg)">Task stack</span>
+            <span class="c-h" style="font:600 14px 'Instrument Sans',sans-serif;color:var(--fg)">Task stack</span>
             <span style="font:400 11px 'IBM Plex Mono',monospace;color:var(--fg3);letter-spacing:.08em">{{ taskCount }}</span>
           </div>
           <div style="display:flex;gap:10px">
-            <input value="{{ newTask }}" onChange="{{ onNewTask }}" onKeyDown="{{ onNewTaskKey }}" placeholder="Add a focus goal…" style="flex:1;height:44px;padding:0 16px;background:var(--pill);border:1px solid var(--card-b);border-radius:13px;color:var(--fg);font:400 13.5px 'Instrument Sans',sans-serif;outline:none" style-focus="border-color:var(--accent)">
-            <button data-magnet="1" onClick="{{ addTask }}" style="height:44px;padding:0 22px;border:0;border-radius:13px;background:var(--accent);color:var(--btn-fg);font:600 13px 'Instrument Sans',sans-serif;transition:transform .22s cubic-bezier(.34,1.56,.64,1)" style-active="transform:scale(.92)">Add</button>
+            <input class="c-input" value="{{ newTask }}" onChange="{{ onNewTask }}" onKeyDown="{{ onNewTaskKey }}" placeholder="Add a focus goal…" style="flex:1;height:44px;padding:0 16px;background:var(--pill);border:1px solid var(--card-b);border-radius:13px;color:var(--fg);font:400 13.5px 'Instrument Sans',sans-serif;outline:none" style-focus="border-color:var(--accent)">
+            <button class="c-btn-primary" data-magnet="1" onClick="{{ addTask }}" style="height:44px;padding:0 22px;border:0;border-radius:13px;background:var(--accent);color:var(--btn-fg);font:600 13px 'Instrument Sans',sans-serif;transition:transform .22s cubic-bezier(.34,1.56,.64,1)" style-active="transform:scale(.92)">Add</button>
           </div>
           <div style="display:flex;flex-direction:column;gap:8px">
             <sc-for list="{{ tasks }}" as="t" hint-placeholder-count="4">
@@ -262,23 +262,23 @@ a:hover{color:var(--accent2)}
           </div>
         </div>
 
-        <div style="display:flex;flex-direction:column;gap:18px;padding:24px;background:var(--card);border:1px solid var(--card-b);border-radius:18px;backdrop-filter:blur(20px)">
-          <span style="font:600 14px 'Instrument Sans',sans-serif;color:var(--fg)">Pinned to timer</span>
+        <div class="c-card" style="display:flex;flex-direction:column;gap:18px;padding:24px;background:var(--card);border:1px solid var(--card-b);border-radius:18px;backdrop-filter:blur(20px)">
+          <span class="c-h" style="font:600 14px 'Instrument Sans',sans-serif;color:var(--fg)">Pinned to timer</span>
           <div style="display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:14px;background:var(--pill)">
-            <span style="font:400 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:var(--fg3)">ACTIVE TARGET</span>
+            <span class="c-label" style="font:400 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:var(--fg3)">ACTIVE TARGET</span>
             <span style="font:500 17px/1.25 'Instrument Sans',sans-serif;color:var(--fg)">{{ activeTaskName }}</span>
             <span style="font:400 12px 'Instrument Sans',sans-serif;color:var(--fg2)">{{ activeTaskCat }}</span>
           </div>
           <p style="margin:0;font:400 12.5px/1.6 'Instrument Sans',sans-serif;color:var(--fg2)">Pinning a goal writes it onto the timer glass, so every session has one visible commitment.</p>
-          <button data-magnet="1" onClick="{{ goTimer }}" style="height:44px;border:1px solid var(--card-b);border-radius:13px;background:transparent;color:var(--fg);font:500 13px 'Instrument Sans',sans-serif;transition:transform .22s cubic-bezier(.34,1.56,.64,1),background .25s" style-hover="background:var(--pill)" style-active="transform:scale(.95)">Back to timer</button>
+          <button class="c-btn" data-magnet="1" onClick="{{ goTimer }}" style="height:44px;border:1px solid var(--card-b);border-radius:13px;background:transparent;color:var(--fg);font:500 13px 'Instrument Sans',sans-serif;transition:transform .22s cubic-bezier(.34,1.56,.64,1),background .25s" style-hover="background:var(--pill)" style-active="transform:scale(.95)">Back to timer</button>
         </div>
       </section>
     </sc-if>
 
     <sc-if value="{{ isSettings }}" hint-placeholder-val="{{ false }}">
-      <section class="settings-grid" style="display:grid;grid-template-columns:1.35fr 1fr;gap:16px;padding:8px 0 0;align-items:start">
-        <div style="display:flex;flex-direction:column;gap:26px;padding:26px;background:var(--card);border:1px solid var(--card-b);border-radius:18px;backdrop-filter:blur(20px)">
-          <span style="font:600 14px 'Instrument Sans',sans-serif;color:var(--fg)">Intervals</span>
+      <section class="c-view settings-grid" style="display:grid;grid-template-columns:1.35fr 1fr;gap:16px;padding:8px 0 0;align-items:start">
+        <div class="c-card" style="display:flex;flex-direction:column;gap:26px;padding:26px;background:var(--card);border:1px solid var(--card-b);border-radius:18px;backdrop-filter:blur(20px)">
+          <span class="c-h" style="font:600 14px 'Instrument Sans',sans-serif;color:var(--fg)">Intervals</span>
 
           <div style="display:flex;flex-direction:column;gap:12px">
             <div style="display:flex;align-items:baseline;justify-content:space-between">
@@ -288,7 +288,7 @@ a:hover{color:var(--accent2)}
             <div data-magnet="1" onPointerDown="{{ dragFocus }}" style="position:relative;height:30px;display:flex;align-items:center">
               <div style="position:absolute;left:0;right:0;height:6px;border-radius:999px;background:var(--pill)"></div>
               <div style="position:absolute;left:0;height:6px;width:{{ focusPct }}%;border-radius:999px;background:var(--accent)"></div>
-              <div style="position:absolute;left:{{ focusPct }}%;width:20px;height:20px;margin-left:-10px;border-radius:999px;background:var(--fg);box-shadow:0 4px 14px rgba(0,0,0,.35)"></div>
+              <div class="c-thumb" style="position:absolute;left:{{ focusPct }}%;width:20px;height:20px;margin-left:-10px;border-radius:999px;background:var(--fg);box-shadow:0 4px 14px rgba(0,0,0,.35)"></div>
             </div>
           </div>
 
@@ -300,7 +300,7 @@ a:hover{color:var(--accent2)}
             <div data-magnet="1" onPointerDown="{{ dragShort }}" style="position:relative;height:30px;display:flex;align-items:center">
               <div style="position:absolute;left:0;right:0;height:6px;border-radius:999px;background:var(--pill)"></div>
               <div style="position:absolute;left:0;height:6px;width:{{ shortPct }}%;border-radius:999px;background:var(--accent2)"></div>
-              <div style="position:absolute;left:{{ shortPct }}%;width:20px;height:20px;margin-left:-10px;border-radius:999px;background:var(--fg);box-shadow:0 4px 14px rgba(0,0,0,.35)"></div>
+              <div class="c-thumb" style="position:absolute;left:{{ shortPct }}%;width:20px;height:20px;margin-left:-10px;border-radius:999px;background:var(--fg);box-shadow:0 4px 14px rgba(0,0,0,.35)"></div>
             </div>
           </div>
 
@@ -312,7 +312,7 @@ a:hover{color:var(--accent2)}
             <div data-magnet="1" onPointerDown="{{ dragLong }}" style="position:relative;height:30px;display:flex;align-items:center">
               <div style="position:absolute;left:0;right:0;height:6px;border-radius:999px;background:var(--pill)"></div>
               <div style="position:absolute;left:0;height:6px;width:{{ longPct }}%;border-radius:999px;background:var(--accent2)"></div>
-              <div style="position:absolute;left:{{ longPct }}%;width:20px;height:20px;margin-left:-10px;border-radius:999px;background:var(--fg);box-shadow:0 4px 14px rgba(0,0,0,.35)"></div>
+              <div class="c-thumb" style="position:absolute;left:{{ longPct }}%;width:20px;height:20px;margin-left:-10px;border-radius:999px;background:var(--fg);box-shadow:0 4px 14px rgba(0,0,0,.35)"></div>
             </div>
           </div>
 
@@ -324,8 +324,8 @@ a:hover{color:var(--accent2)}
                 <span style="font:500 13px 'Instrument Sans',sans-serif;color:var(--fg)">Auto-start breaks</span>
                 <span style="font:400 11.5px 'Instrument Sans',sans-serif;color:var(--fg3)">Roll straight into the next interval</span>
               </div>
-              <button data-magnet="1" onClick="{{ toggleAuto }}" style="position:relative;width:50px;height:28px;flex:none;border:1px solid var(--card-b);border-radius:999px;background:{{ autoBg }};transition:background .3s" style-active="transform:scale(.94)">
-                <span style="position:absolute;top:3px;left:{{ autoX }}px;width:20px;height:20px;border-radius:999px;background:{{ autoKnob }};transition:left .34s cubic-bezier(.34,1.56,.64,1)"></span>
+              <button class="c-toggle" data-magnet="1" onClick="{{ toggleAuto }}" style="position:relative;width:50px;height:28px;flex:none;border:1px solid var(--card-b);border-radius:999px;background:{{ autoBg }};transition:background .3s" style-active="transform:scale(.94)">
+                <span class="c-knob" style="position:absolute;top:3px;left:{{ autoX }}px;width:20px;height:20px;border-radius:999px;background:{{ autoKnob }};transition:left .34s cubic-bezier(.34,1.56,.64,1)"></span>
               </button>
             </div>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:20px">
@@ -333,8 +333,8 @@ a:hover{color:var(--accent2)}
                 <span style="font:500 13px 'Instrument Sans',sans-serif;color:var(--fg)">Sound enabled</span>
                 <span style="font:400 11.5px 'Instrument Sans',sans-serif;color:var(--fg3)">Completion alarms and interface sounds</span>
               </div>
-              <button data-magnet="1" onClick="{{ toggleSound }}" style="position:relative;width:50px;height:28px;flex:none;border:1px solid var(--card-b);border-radius:999px;background:{{ soundBg }};transition:background .3s" style-active="transform:scale(.94)">
-                <span style="position:absolute;top:3px;left:{{ soundX }}px;width:20px;height:20px;border-radius:999px;background:{{ soundKnob }};transition:left .34s cubic-bezier(.34,1.56,.64,1)"></span>
+              <button class="c-toggle" data-magnet="1" onClick="{{ toggleSound }}" style="position:relative;width:50px;height:28px;flex:none;border:1px solid var(--card-b);border-radius:999px;background:{{ soundBg }};transition:background .3s" style-active="transform:scale(.94)">
+                <span class="c-knob" style="position:absolute;top:3px;left:{{ soundX }}px;width:20px;height:20px;border-radius:999px;background:{{ soundKnob }};transition:left .34s cubic-bezier(.34,1.56,.64,1)"></span>
               </button>
             </div>
           </div>
@@ -347,7 +347,7 @@ a:hover{color:var(--accent2)}
             <div data-magnet="1" onPointerDown="{{ dragVolume }}" style="position:relative;height:30px;display:flex;align-items:center">
               <div style="position:absolute;left:0;right:0;height:6px;border-radius:999px;background:var(--pill)"></div>
               <div style="position:absolute;left:0;height:6px;width:{{ volumePct }}%;border-radius:999px;background:var(--accent)"></div>
-              <div style="position:absolute;left:{{ volumePct }}%;width:20px;height:20px;margin-left:-10px;border-radius:999px;background:var(--fg);box-shadow:0 4px 14px rgba(0,0,0,.35)"></div>
+              <div class="c-thumb" style="position:absolute;left:{{ volumePct }}%;width:20px;height:20px;margin-left:-10px;border-radius:999px;background:var(--fg);box-shadow:0 4px 14px rgba(0,0,0,.35)"></div>
             </div>
           </div>
 
@@ -358,7 +358,7 @@ a:hover{color:var(--accent2)}
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
               <sc-for list="{{ alarmSounds }}" as="al" hint-placeholder-count="4">
-                <button data-magnet="1" onClick="{{ al.go }}" style="height:34px;padding:0 16px;border:1px solid {{ al.b }};border-radius:11px;background:{{ al.bg }};color:{{ al.c }};font:500 12.5px 'Instrument Sans',sans-serif;transition:all .25s cubic-bezier(.34,1.56,.64,1)" style-active="transform:scale(.94)">{{ al.label }}</button>
+                <button class="c-chip" data-magnet="1" onClick="{{ al.go }}" style="height:34px;padding:0 16px;border:1px solid {{ al.b }};border-radius:11px;background:{{ al.bg }};color:{{ al.c }};font:500 12.5px 'Instrument Sans',sans-serif;transition:all .25s cubic-bezier(.34,1.56,.64,1)" style-active="transform:scale(.94)">{{ al.label }}</button>
               </sc-for>
             </div>
           </div>
@@ -370,8 +370,8 @@ a:hover{color:var(--accent2)}
           </div>
         </div>
 
-        <div style="display:flex;flex-direction:column;gap:18px;padding:26px;background:var(--card);border:1px solid var(--card-b);border-radius:18px;backdrop-filter:blur(20px)">
-          <span style="font:600 14px 'Instrument Sans',sans-serif;color:var(--fg)">Appearance · nine living worlds</span>
+        <div class="c-card" style="display:flex;flex-direction:column;gap:18px;padding:26px;background:var(--card);border:1px solid var(--card-b);border-radius:18px;backdrop-filter:blur(20px)">
+          <span class="c-h" style="font:600 14px 'Instrument Sans',sans-serif;color:var(--fg)">Appearance · nine living worlds</span>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
             <sc-for list="{{ themeList }}" as="th" hint-placeholder-count="4">
               <button data-magnet="1" onClick="{{ th.go }}" style="display:flex;flex-direction:column;gap:12px;padding:14px;border:1.5px solid {{ th.cardB }};border-radius:15px;background:{{ th.cardBg }};text-align:left;transition:transform .25s cubic-bezier(.34,1.4,.5,1),border-color .3s" style-hover="transform:translateY(-3px)" style-active="transform:scale(.96)">
@@ -391,10 +391,10 @@ a:hover{color:var(--accent2)}
 
           <div style="display:flex;align-items:center;justify-content:space-between;gap:20px">
             <div style="display:flex;flex-direction:column;gap:3px;min-width:0">
-              <span style="font:400 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:var(--fg3)">SIGNED IN AS</span>
+              <span class="c-label" style="font:400 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:var(--fg3)">SIGNED IN AS</span>
               <span style="font:500 13px 'Instrument Sans',sans-serif;color:var(--fg)">{{ userName }}</span>
             </div>
-            <button data-magnet="1" onClick="{{ signOut }}" style="height:36px;flex:none;padding:0 16px;border:1px solid var(--card-b);border-radius:11px;background:transparent;color:var(--fg2);font:500 12px 'Instrument Sans',sans-serif;transition:transform .22s cubic-bezier(.34,1.56,.64,1),color .25s,background .25s" style-hover="color:var(--fg);background:var(--pill)" style-active="transform:scale(.95)">Sign out</button>
+            <button class="c-btn" data-magnet="1" onClick="{{ signOut }}" style="height:36px;flex:none;padding:0 16px;border:1px solid var(--card-b);border-radius:11px;background:transparent;color:var(--fg2);font:500 12px 'Instrument Sans',sans-serif;transition:transform .22s cubic-bezier(.34,1.56,.64,1),color .25s,background .25s" style-hover="color:var(--fg);background:var(--pill)" style-active="transform:scale(.95)">Sign out</button>
           </div>
         </div>
         <cadence-settings></cadence-settings>
@@ -406,7 +406,7 @@ a:hover{color:var(--accent2)}
 
   <div style="position:fixed;left:50%;bottom:34px;transform:translateX(-50%);display:flex;flex-direction:column;gap:10px;align-items:center;z-index:200;pointer-events:none">
     <sc-for list="{{ toasts }}" as="k" hint-placeholder-count="0">
-      <div style="display:flex;align-items:center;gap:13px;padding:13px 20px;background:var(--bg2);border:1px solid var(--card-b);border-radius:14px;box-shadow:0 24px 60px -20px rgba(0,0,0,.6);animation:tin .5s cubic-bezier(.34,1.5,.5,1)">
+      <div class="c-toast" style="display:flex;align-items:center;gap:13px;padding:13px 20px;background:var(--bg2);border:1px solid var(--card-b);border-radius:14px;box-shadow:0 24px 60px -20px rgba(0,0,0,.6);animation:tin .5s cubic-bezier(.34,1.5,.5,1)">
         <span style="width:7px;height:7px;border-radius:999px;background:var(--accent);box-shadow:0 0 12px var(--glow)"></span>
         <span style="font:600 12.5px 'Instrument Sans',sans-serif;white-space:nowrap;color:var(--fg)">{{ k.title }}</span>
         <span style="font:400 12px 'Instrument Sans',sans-serif;white-space:nowrap;color:var(--fg2)">{{ k.msg }}</span>
@@ -414,16 +414,29 @@ a:hover{color:var(--accent2)}
     </sc-for>
   </div>
 
+  <sc-if value="{{ helpOpen }}" hint-placeholder-val="{{ false }}">
+    <div class="help-backdrop" onClick="{{ toggleHelp }}" style="position:fixed;inset:0;background:rgba(6,7,9,.45);backdrop-filter:blur(6px);z-index:480;display:flex;align-items:center;justify-content:center">
+      <div class="c-modal help-sheet" role="dialog" aria-label="Keyboard shortcuts" style="display:flex;flex-direction:column;gap:14px;width:320px;padding:26px 28px;background:var(--bg2);border:1px solid var(--card-b);border-radius:20px;box-shadow:0 40px 100px -30px rgba(0,0,0,.6)">
+        <span class="c-h" style="font:600 14px 'Instrument Sans',sans-serif;color:var(--fg)">Keyboard shortcuts</span>
+        <sc-for list="{{ shortcuts }}" as="k" hint-placeholder-count="6">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;font:400 12.5px 'Instrument Sans',sans-serif;color:var(--fg2)">
+            <span>{{ k.label }}</span><kbd class="c-kbd">{{ k.key }}</kbd>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </sc-if>
+
   <sc-if value="{{ alarmActive }}" hint-placeholder-val="{{ false }}">
     <div style="position:fixed;inset:0;background:rgba(6,7,9,.6);backdrop-filter:blur(8px);z-index:500;display:flex;align-items:center;justify-content:center;animation:tin .3s cubic-bezier(.34,1.4,.5,1)">
-      <div style="display:flex;flex-direction:column;align-items:center;gap:20px;width:340px;padding:40px 36px;background:var(--bg2);border:1px solid var(--card-b);border-radius:24px;box-shadow:0 50px 120px -30px rgba(0,0,0,.65);text-align:center;animation:alarmIn .35s cubic-bezier(.34,1.56,.64,1)">
-        <span style="width:16px;height:16px;border-radius:999px;background:var(--accent);box-shadow:0 0 26px var(--glow);animation:alarmPulse 1s ease-in-out infinite"></span>
+      <div class="c-modal" style="display:flex;flex-direction:column;align-items:center;gap:20px;width:340px;padding:40px 36px;background:var(--bg2);border:1px solid var(--card-b);border-radius:24px;box-shadow:0 50px 120px -30px rgba(0,0,0,.65);text-align:center;animation:alarmIn .35s cubic-bezier(.34,1.56,.64,1)">
+        <span class="c-glyph alarm-glyph" aria-hidden="true"></span>
         <div style="display:flex;flex-direction:column;gap:6px">
           <span style="font:600 19px 'Instrument Sans',sans-serif;letter-spacing:-.01em;color:var(--fg)">{{ alarmTitle }}</span>
           <span style="font:400 13px/1.6 'Instrument Sans',sans-serif;color:var(--fg2)">{{ alarmMsg }}</span>
         </div>
         <span class="alarm-countdown" role="status">{{ alarmCountdown }}</span>
-        <button data-magnet="1" onClick="{{ stopAlarm }}" style="height:52px;width:100%;border:0;border-radius:16px;background:var(--accent);color:var(--btn-fg);font:600 14.5px 'Instrument Sans',sans-serif;letter-spacing:-.01em;box-shadow:0 16px 34px -12px var(--glow);transition:transform .22s cubic-bezier(.34,1.56,.64,1)" style-hover="transform:translateY(-2px) scale(1.02)" style-active="transform:scale(.93)">{{ alarmDismissLabel }}</button>
+        <button class="c-btn-primary" data-magnet="1" onClick="{{ stopAlarm }}" style="height:52px;width:100%;border:0;border-radius:16px;background:var(--accent);color:var(--btn-fg);font:600 14.5px 'Instrument Sans',sans-serif;letter-spacing:-.01em;box-shadow:0 16px 34px -12px var(--glow);transition:transform .22s cubic-bezier(.34,1.56,.64,1)" style-hover="transform:translateY(-2px) scale(1.02)" style-active="transform:scale(.93)">{{ alarmDismissLabel }}</button>
       </div>
     </div>
   </sc-if>
@@ -444,7 +457,7 @@ class Component extends DCLogic {
     remaining: 25 * 60, round: 1, autoStart: true, sound: true,
     volume: 0.7, alarmSound: 'chime', alarmDuration:0, musicAlarmChimes:3, alarmRepeat:4,
     alarmActive: false, alarmSounding:false, alarmLeft:0, alarmChimesLeft:0, alarmTitle: '', alarmMsg: '',
-    themeMenuOpen: false, newTask: '', toasts: [],
+    themeMenuOpen: false, helpOpen: false, newTask: '', toasts: [],
     tasks: [], analytics: null,
     /* Sign-in screen. `user` null means signed out, which is what gates the
      * whole app; the rest is just the form. */
@@ -486,6 +499,10 @@ class Component extends DCLogic {
     }
     this.componentDidUpdate();
     document.addEventListener('visibilitychange', this.onVisibility);
+    document.addEventListener('keydown', this.onKey);
+    document.addEventListener('keyup', this.onKeyUp);
+    this.lastActivity = Date.now();
+    this.immersiveTimer = setInterval(this.updateImmersive, 500);
   }
 
   componentDidUpdate() {
@@ -496,7 +513,78 @@ class Component extends DCLogic {
       view: this.state.view
     };
     if (window.CadenceExperience) window.CadenceExperience.timer(window.CadenceTimerSnapshot);
+    const progress = 1 - Math.max(0, Math.min(1, this.state.remaining / this.total()));
+    if (window.CadenceFlow) window.CadenceFlow.setTimer({ running: this.state.running, mode: this.state.mode, progress });
+    this.updateTab(progress);
+    this.updateImmersive();
   }
+
+  /* ---------- the tab: live countdown in the title and a progress ring favicon ---------- */
+  updateTab(progress) {
+    const s = this.state, mm = Math.floor(s.remaining / 60), ss = s.remaining % 60;
+    const inProgress = !!s.user && (s.running || s.remaining !== this.total());
+    const title = inProgress ? (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss + (s.running ? '' : ' (paused)') + ' · ' + this.modeName(s.mode) + ' · Cadence' : 'Cadence · Time to focus';
+    if (document.title !== title) document.title = title;
+    const key = inProgress ? s.theme + ':' + s.mode + ':' + Math.round(progress * 60) + ':' + s.running : 'idle';
+    if (key === this.faviconKey || typeof document.createElement !== 'function') return;
+    this.faviconKey = key;
+    const link = document.querySelector('link[rel="icon"]'); if (!link) return;
+    if (!inProgress) { link.type = 'image/svg+xml'; link.href = '/favicon.svg'; return; }
+    try {
+      const th = this.themes[s.theme], c = this.faviconCanvas || (this.faviconCanvas = document.createElement('canvas'));
+      c.width = c.height = 64; const x = c.getContext('2d');
+      x.clearRect(0, 0, 64, 64); x.fillStyle = th.bg; x.beginPath(); x.arc(32, 32, 30, 0, Math.PI * 2); x.fill();
+      x.lineCap = 'round'; x.lineWidth = 8; x.strokeStyle = th.light ? th.accent + '33' : '#ffffff22'; x.beginPath(); x.arc(32, 32, 23, 0, Math.PI * 2); x.stroke();
+      x.strokeStyle = s.mode === 'focus' ? th.accent : th.accent2; x.beginPath(); x.arc(32, 32, 23, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(.02, 1 - progress)); x.stroke();
+      if (!s.running) { x.fillStyle = th.fg; x.fillRect(25, 22, 5, 20); x.fillRect(34, 22, 5, 20); }
+      link.type = 'image/png'; link.href = c.toDataURL('image/png');
+    } catch (e) {}
+  }
+
+  /* ---------- immersive focus: controls step back while you work ---------- */
+  updateImmersive = () => {
+    const root = document.documentElement; if (!root || !root.dataset) return;
+    const prefs = window.CadenceExperience && window.CadenceExperience.getPreferences ? window.CadenceExperience.getPreferences() : {};
+    const s = this.state, on = prefs.immersive !== false && !!s.user && s.running && s.mode === 'focus' && s.view === 'timer'
+      && !s.themeMenuOpen && !s.helpOpen && !s.alarmActive && Date.now() - (this.lastActivity || 0) > 4000;
+    const value = String(on); if (root.dataset.immersive !== value) root.dataset.immersive = value;
+  };
+
+  /* ---------- keyboard ---------- */
+  onKey = (e) => {
+    this.lastActivity = Date.now(); this.updateImmersive();
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || !this.state.user) return;
+    const t = e.target, tag = t && t.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+    const k = e.key;
+    if (k === 'Escape') {
+      if (this.state.alarmActive) this.stopAlarm();
+      if (this.state.helpOpen || this.state.themeMenuOpen) this.setState({ helpOpen: false, themeMenuOpen: false });
+      return;
+    }
+    if (k === '?' || (k === '/' && e.shiftKey)) { e.preventDefault(); this.toggleHelp(); return; }
+    const timerKeys = { ' ': this.toggleRun, r: this.reset, R: this.reset, s: this.skip, S: this.skip };
+    if (timerKeys[k]) {
+      if (this.state.view !== 'timer' && k !== ' ') return;
+      e.preventDefault(); if (k === ' ') this.spaceHandled = true; timerKeys[k](); return;
+    }
+    if (k === '1' || k === '2' || k === '3') { e.preventDefault(); this.setMode(['focus', 'short', 'long'][Number(k) - 1])(); return; }
+    if (k === 't' || k === 'T') {
+      const ids = Object.keys(this.themes), next = ids[(ids.indexOf(this.state.theme) + (e.shiftKey ? ids.length - 1 : 1)) % ids.length];
+      e.preventDefault(); this.setTheme(next)(); return;
+    }
+  };
+  // A focused button would otherwise also "click" on the Space keyup.
+  onKeyUp = (e) => { if (e.key === ' ' && this.spaceHandled) { this.spaceHandled = false; e.preventDefault(); } };
+  toggleHelp = () => { this.setState(s => ({ helpOpen: !s.helpOpen, themeMenuOpen: false })); };
+
+  timerCenter() {
+    const face = typeof document.querySelector === 'function' && document.querySelector('.timer-face');
+    if (!face || !face.getBoundingClientRect || !window.innerWidth) return { x: .5, y: .45 };
+    const r = face.getBoundingClientRect();
+    return { x: (r.left + r.width / 2) / window.innerWidth, y: (r.top + r.height / 2) / window.innerHeight };
+  }
+  emitScene(name) { if (window.CadenceFlow && window.CadenceFlow.emit) window.CadenceFlow.emit(name, this.timerCenter()); }
 
   componentWillUnmount() {
     cancelAnimationFrame(this.raf); cancelAnimationFrame(this.craf);
@@ -507,6 +595,9 @@ class Component extends DCLogic {
     window.removeEventListener('pointerup', this.onUp);
     document.removeEventListener('click', this.onAnyClick, true);
     document.removeEventListener('visibilitychange', this.onVisibility);
+    document.removeEventListener('keydown', this.onKey);
+    document.removeEventListener('keyup', this.onKeyUp);
+    clearInterval(this.immersiveTimer);
     if (this.unsubscribe) this.unsubscribe();
   }
 
@@ -627,8 +718,8 @@ class Component extends DCLogic {
   };
 
   /* ---------- cursor ---------- */
-  onMove = (e) => { this.mouse = { x: e.clientX, y: e.clientY }; };
-  onDown = () => { this.down = true; };
+  onMove = (e) => { this.mouse = { x: e.clientX, y: e.clientY }; this.lastActivity = Date.now(); if (document.documentElement.dataset.immersive === 'true') this.updateImmersive(); };
+  onDown = () => { this.down = true; this.lastActivity = Date.now(); this.updateImmersive(); };
   onUp = () => { this.down = false; };
   onAnyClick = () => {if(this.alarmEnd && Date.now()>=this.alarmEnd)this.silenceAlarm();if(this.state.sound){try{this.audioContext();}catch{}}this.pop(520, .05, 'triangle', .035);};
 
@@ -689,7 +780,7 @@ class Component extends DCLogic {
       const base = h * (1 - this.fillFrac);
       const t = window.CadenceFlow ? window.CadenceFlow.time(now) : now/1000;
       if (custom) {
-        window.CadenceAtmospheres.drawTimer(ctx, w, h, t, this.state.theme, this.fillFrac);
+        window.CadenceAtmospheres.drawTimer(ctx, w, h, t, this.state.theme, this.fillFrac, window.CadenceFlow.scene);
         this.raf = requestAnimationFrame(this.drawWave); return;
       }
       const amp = this.state.running ? 1 : .4;
@@ -855,6 +946,7 @@ class Component extends DCLogic {
     this.pop(next ? 440 : 300, .1, 'sine', .06);
     if (next && this.state.remaining === this.total()) this.intervalStartedAt = Date.now();
     this.setRunning(next);
+    this.emitScene(next ? 'start' : 'pause');
     this.toast(next ? 'Session started' : 'Paused', next ? this.modeName(this.state.mode) + ' · ' + this.state.durations[this.state.mode] + ' min' : 'Pick it back up any time');
   };
 
@@ -933,6 +1025,7 @@ class Component extends DCLogic {
     const headline = s.mode === 'focus' ? 'Focus block done' : 'Break over';
     const detail = 'Now: ' + this.modeName(mode) + ' · ' + s.durations[mode] + ' min';
     if (!skipped) {
+      this.emitScene('complete');
       this.setState({ alarmTitle: headline, alarmMsg: detail });
       this.startAlarm(musicWasPlaying);
     } else {
@@ -956,22 +1049,54 @@ class Component extends DCLogic {
 
   setView = (v) => () => { this.setState({ view: v, themeMenuOpen: false }); this.pop(600, .05, 'sine', .035); };
   toggleThemeMenu = () => this.setState(s => ({ themeMenuOpen: !s.themeMenuOpen }));
-  setTheme = (id) => () => {
+  setTheme = (id) => (e) => {
     id = window.CadenceWorlds.resolve(id);
-    this.setState({ theme: id, themeMenuOpen: false }, () => this.persistSettings());
+    const previous = this.state.theme;
+    const x = e && Number.isFinite(e.clientX) && e.clientX ? e.clientX : (window.innerWidth || 0) / 2;
+    const y = e && Number.isFinite(e.clientY) && e.clientY ? e.clientY : (window.innerHeight || 0) / 2;
+    if (id !== previous) this.revealWorld(x, y);
     this.applyTheme(id);
+    this.setState({ theme: id, themeMenuOpen: false }, () => this.persistSettings());
     this.pop(700, .07, 'sine', .04);
-    this.toast('Theme · ' + this.themes[id].name, 'Recalculated across every surface');
+    this.toast(this.themes[id].name, this.themes[id].status);
   };
+
+  /* The new world opens as a circle from wherever you chose it: the old frame is
+   * copied onto a veil above the background and erased outward. */
+  revealWorld(x, y) {
+    const root = typeof document !== 'undefined' && document.documentElement;
+    const bg = root && typeof document.getElementById === 'function' && document.getElementById('atmosphere');
+    if (!bg || !bg.width || root.dataset.motion === 'false' || root.dataset.background === 'false') return;
+    let veil = document.getElementById('theme-veil');
+    if (!veil) { veil = document.createElement('canvas'); veil.id = 'theme-veil'; veil.setAttribute('aria-hidden', 'true'); bg.after(veil); }
+    cancelAnimationFrame(this.revealFrame);
+    veil.width = bg.width; veil.height = bg.height;
+    const ctx = veil.getContext('2d'); if (!ctx) return;
+    ctx.globalCompositeOperation = 'source-over'; ctx.drawImage(bg, 0, 0); veil.style.opacity = '1';
+    const k = bg.width / (window.innerWidth || bg.width), cx = x * k, cy = y * k;
+    const far = Math.hypot(Math.max(cx, veil.width - cx), Math.max(cy, veil.height - cy)) + 40 * k, start = performance.now();
+    const frame = (now) => {
+      const u = Math.min(1, (now - start) / 950), eased = u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2, r = Math.max(1, far * eased);
+      const g = ctx.createRadialGradient(cx, cy, r * .82, cx, cy, r);
+      g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = g; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+      if (u < 1) this.revealFrame = requestAnimationFrame(frame);
+      else { ctx.clearRect(0, 0, veil.width, veil.height); veil.style.opacity = '0'; if (window.CadenceFlow) window.CadenceFlow.emit('tap', { x: x / window.innerWidth, y: y / window.innerHeight }); }
+    };
+    this.revealFrame = requestAnimationFrame(frame);
+  }
 
   applyTheme(id) {
     id = window.CadenceWorlds.resolve(id);
     const t = this.themes[id], r = document.documentElement.style;
     const map = { '--bg':t.bg, '--bg2':t.bg2, '--card':t.card, '--card-b':t.cardB, '--fg':t.fg, '--fg2':t.fg2,
       '--fg3':t.fg3, '--pill':t.pill, '--accent':t.accent, '--accent2':t.accent2, '--glow':t.glow, '--ring':t.ring, '--btn-fg':t.btnFg };
-    Object.keys(map).forEach(k => r.setProperty(k, map[k]));
+    const ui = t.ui || {};
+    Object.assign(map, { '--font-display': ui.display, '--font-label': ui.label, '--r-card': ui.rCard, '--r-btn': ui.rBtn, '--ease': ui.ease, '--glyph': ui.glyph });
+    Object.keys(map).forEach(k => { if (map[k]) r.setProperty(k, map[k]); });
     document.body.style.background = t.bg;
     document.documentElement.dataset.theme = id;
+    document.documentElement.dataset.tone = t.light ? 'light' : 'dark';
     const face = document.querySelector('.timer-face');
     if (face) face.style.borderRadius = '50%';
   }
@@ -1190,7 +1315,7 @@ class Component extends DCLogic {
       themeList: Object.keys(this.themes).map(id => {
         const t = this.themes[id], on = id === s.theme;
         return { id, name: t.name, preview: 'radial-gradient(ellipse at 24% 85%,'+t.accent+' 0%,transparent 65%),linear-gradient(140deg,'+t.bg+' 8%,'+t.accent2+' 170%)', s1: t.bg, s2: t.accent, s3: t.accent2,
-          bg: on ? th.pill : 'transparent', c: on ? th.fg : th.fg2, tick: on ? th.accent : 'transparent',
+          status: t.status, bg: on ? th.pill : 'transparent', c: on ? th.fg : th.fg2, tick: on ? th.accent : 'transparent',
           cardB: on ? th.accent : th.cardB, cardBg: on ? th.pill : 'transparent', go: this.setTheme(id) };
       }),
 
@@ -1198,7 +1323,7 @@ class Component extends DCLogic {
         bg: s.mode === id ? th.pill : 'transparent', c: s.mode === id ? th.fg : th.fg3, go: this.setMode(id) })),
       modeLabel: this.modeName(s.mode).toUpperCase(),
       timeText: (mm < 10 ? '0' + mm : '' + mm) + ':' + (ss < 10 ? '0' + ss : '' + ss),
-      statusText: s.running ? 'in progress' : (s.remaining === this.total() ? 'ready when you are' : 'paused'),
+      statusText: s.running ? (s.mode === 'focus' ? th.status : 'breathe out') : (s.remaining === this.total() ? 'ready when you are' : 'paused'),
       runLabel: s.running ? 'Pause' : (s.remaining === this.total() ? (s.mode === 'focus' ? 'Start focus' : 'Start break') : 'Resume'),
       toggleRun: this.toggleRun, reset: this.reset, skip: this.skip, resetAll: this.resetAll,
       dots: [1, 2, 3, 4].map(n => ({
@@ -1262,6 +1387,8 @@ class Component extends DCLogic {
         return { id, label, bg: on ? th.pill : 'transparent', c: on ? th.fg : th.fg3, b: on ? th.accent : th.cardB, go: this.setAlarmSound(id) };
       }),
       toggleThemeMenu: this.toggleThemeMenu,
+      helpOpen: s.helpOpen, toggleHelp: this.toggleHelp,
+      shortcuts: [['Start or pause','Space'],['Reset this interval','R'],['Skip to the next interval','S'],['Focus · short · long','1 2 3'],['Next theme','T'],['Close or dismiss','Esc']].map(([label, key]) => ({ label, key })),
       toasts: s.toasts,
 
       alarmActive: s.alarmActive, alarmTitle: s.alarmTitle, alarmMsg: s.alarmMsg, stopAlarm: this.stopAlarm,

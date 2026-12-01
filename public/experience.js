@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const defaults = { minimalist:false, background:true, motion:true, followSystemMotion:false, flowSpeed:1, wave:true, cursor:false, details:true, clickSounds:true, musicMode:'off', songName:true, musicSource:'desktop' };
+  const defaults = { minimalist:false, background:true, motion:true, followSystemMotion:false, flowSpeed:1, wave:true, cursor:false, details:true, clickSounds:true, immersive:true, musicMode:'off', songName:true, musicSource:'desktop' };
   const store = window.CadenceStore;
   const root = document.documentElement;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -297,13 +297,13 @@
   }
   class CadenceSettings extends HTMLElement {
     connectedCallback() {
-      this.innerHTML=`<div class="experience-grid"><section class="ex-card"><div class="ex-eyebrow">LESS, AT YOUR OWN PACE</div><h2>Minimalist</h2><p>A quiet canvas, or a little atmosphere. Make space for the way you focus.</p><div class="visual-toggles"></div></section><section class="ex-card"><div class="ex-eyebrow">YOUR FOCUS SOUNDTRACK</div><h2>Spotify</h2><p>Music plays while focus is running. Pausing, resetting, finishing an interval or starting a break pauses it too.</p><label class="ex-row">Player style<select data-pref="musicMode"><option value="off">Off</option><option value="hide">Hide · controls only</option><option value="minimalist">Minimalist</option><option value="full">Full player</option><option value="artwork">Album cover only</option></select></label><label class="ex-row">Show song name<input type="checkbox" data-pref="songName"></label><div class="music-status" role="status"></div><details class="ex-setup"><summary>Connect Spotify · setup</summary><p style="margin-top:12px">Requires Spotify Premium. In development mode, the app owner needs Premium and each listener must be on the app’s user allowlist.</p><ol><li>Open the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify Developer Dashboard</a> and create an app with Web API access.</li><li>Add this exact redirect URI:<br><code class="redirect-uri"></code></li><li>Add your Spotify account under User Management, if required.</li><li>Copy the public Client ID below and connect. Keep the client secret private; Cadence does not need it.</li><li>Open Spotify, choose a song and an active playback device, then start your focus timer here.</li></ol><label>Public Client ID<input type="text" class="spotify-client" placeholder="32-character Client ID" autocomplete="off" spellcheck="false"></label><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ex-button primary connect">Connect Spotify</button><button class="ex-button disconnect">Disconnect</button></div><p style="margin:12px 0 0">The player controls your active Spotify device. Authorization stays in this browser tab and is never synced to your Cadence account. Keep Cadence open for timer automation.</p></details></section></div>`;
+      this.innerHTML=`<div class="experience-grid"><section class="ex-card c-card"><div class="ex-eyebrow c-label">LESS, AT YOUR OWN PACE</div><h2 class="c-h">Minimalist</h2><p>A quiet canvas, or a little atmosphere. Make space for the way you focus.</p><div class="visual-toggles"></div></section><section class="ex-card c-card"><div class="ex-eyebrow c-label">YOUR FOCUS SOUNDTRACK</div><h2 class="c-h">Spotify</h2><p>Music plays while focus is running. Pausing, resetting, finishing an interval or starting a break pauses it too.</p><label class="ex-row">Player style<select data-pref="musicMode"><option value="off">Off</option><option value="hide">Hide · controls only</option><option value="minimalist">Minimalist</option><option value="full">Full player</option><option value="artwork">Album cover only</option></select></label><label class="ex-row">Show song name<input type="checkbox" data-pref="songName"></label><div class="music-status" role="status"></div><details class="ex-setup"><summary>Connect Spotify · setup</summary><p style="margin-top:12px">Requires Spotify Premium. In development mode, the app owner needs Premium and each listener must be on the app’s user allowlist.</p><ol><li>Open the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify Developer Dashboard</a> and create an app with Web API access.</li><li>Add this exact redirect URI:<br><code class="redirect-uri"></code></li><li>Add your Spotify account under User Management, if required.</li><li>Copy the public Client ID below and connect. Keep the client secret private; Cadence does not need it.</li><li>Open Spotify, choose a song and an active playback device, then start your focus timer here.</li></ol><label>Public Client ID<input type="text" class="spotify-client" placeholder="32-character Client ID" autocomplete="off" spellcheck="false"></label><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ex-button c-btn c-btn-primary primary connect">Connect Spotify</button><button class="ex-button c-btn disconnect">Disconnect</button></div><p style="margin:12px 0 0">The player controls your active Spotify device. Authorization stays in this browser tab and is never synced to your Cadence account. Keep Cadence open for timer automation.</p></details></section></div>`;
       const musicCard=this.querySelectorAll('.ex-card')[1];
       const sourceLabel=document.createElement('label');sourceLabel.className='ex-row';
       sourceLabel.innerHTML='<span>Connect through</span><select data-pref="musicSource"><option value="desktop">Windows desktop · Free</option><option value="web">Spotify Web API · Premium</option></select>';
       musicCard.insertBefore(sourceLabel,musicCard.querySelector('.ex-row'));
       const desktopSetup=document.createElement('div');desktopSetup.className='desktop-setup ex-setup';
-      desktopSetup.innerHTML='<h3 style="font-size:13px;margin:0 0 8px">Desktop connection · no Premium needed</h3><p>Use Spotify on this Windows PC. Download and unzip the helper, then double-click Start-Cadence-Desktop.cmd. The launcher waits until the helper is ready before opening its pairing page. Keep it running while you use Cadence.</p><a class="ex-button" href="/desktop/Cadence-Desktop.zip" download>Download desktop helper</a><ol><li>Extract every file and run Start-Cadence-Desktop.cmd. Wait for its ready page, or read the startup error shown by the launcher.</li><li>Choose Check helper below, then open the pairing page, choose Show pairing code, and copy it.</li><li>Paste it below and connect. Allow local-network access if your browser asks.</li><li>Choose a song in Spotify, then start a focus interval.</li></ol><p class="desktop-health" role="status">The helper must be running on this computer before its local page can open.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="ex-button check-desktop">Check helper</button><a class="ex-button open-desktop" href="http://127.0.0.1:17842/" target="_blank" rel="noopener" hidden>Open pairing page</a></div><label>Pairing code<input type="text" class="desktop-key" placeholder="Code from the desktop helper" autocomplete="off" spellcheck="false"></label><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ex-button primary connect-desktop">Connect desktop</button></div><p style="margin-top:12px">Only Spotify is controlled. If the tab closes or loses contact, the helper pauses music on tab close or within 90 seconds of losing contact. Spotify’s ad and playback restrictions still apply; unavailable controls stay disabled.</p>';
+      desktopSetup.innerHTML='<h3 style="font-size:13px;margin:0 0 8px">Desktop connection · no Premium needed</h3><p>Use Spotify on this Windows PC. Download and unzip the helper, then double-click Start-Cadence-Desktop.cmd. The launcher waits until the helper is ready before opening its pairing page. Keep it running while you use Cadence.</p><a class="ex-button c-btn" href="/desktop/Cadence-Desktop.zip" download>Download desktop helper</a><ol><li>Extract every file and run Start-Cadence-Desktop.cmd. Wait for its ready page, or read the startup error shown by the launcher.</li><li>Choose Check helper below, then open the pairing page, choose Show pairing code, and copy it.</li><li>Paste it below and connect. Allow local-network access if your browser asks.</li><li>Choose a song in Spotify, then start a focus interval.</li></ol><p class="desktop-health" role="status">The helper must be running on this computer before its local page can open.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="ex-button c-btn check-desktop">Check helper</button><a class="ex-button c-btn open-desktop" href="http://127.0.0.1:17842/" target="_blank" rel="noopener" hidden>Open pairing page</a></div><label>Pairing code<input type="text" class="desktop-key" placeholder="Code from the desktop helper" autocomplete="off" spellcheck="false"></label><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ex-button c-btn c-btn-primary primary connect-desktop">Connect desktop</button></div><p style="margin-top:12px">Only Spotify is controlled. If the tab closes or loses contact, the helper pauses music on tab close or within 90 seconds of losing contact. Spotify’s ad and playback restrictions still apply; unavailable controls stay disabled.</p>';
       musicCard.insertBefore(desktopSetup,musicCard.querySelector('details'));
       this.querySelector('details').classList.add('web-setup');
       this.querySelector('.check-desktop').onclick=()=>checkDesktopHelper();
@@ -318,6 +318,7 @@
         ['wave','Timer artwork','Theme-specific living artwork and countdown progress inside the timer.'],
         ['cursor','Cursor effects','A magnetic cursor on devices with a mouse.'],
         ['details','Timer details','Show round markers and the pinned task.'],
+        ['immersive','Immersive focus','While focus runs, controls fade after a few still seconds. Move or press a key to bring them back.'],
         ['clickSounds','Interface sounds','Quiet feedback for clicks. The completion alarm has its own controls.']
       ]) {
         const l=document.createElement('label'); l.className='ex-row';
@@ -348,7 +349,10 @@
   }
   customElements.define('cadence-settings',CadenceSettings);
 
-  let lastScene='', lastPreview=0;
+  let lastScene='', lastPreview=0, hoveredPreview=null;
+  // Theme previews show a still frame and only come alive while you point at one.
+  document.addEventListener('pointerover',e=>{const el=e.target&&e.target.closest&&e.target.closest('[data-magnet]');const preview=el&&el.querySelector&&el.querySelector('.theme-preview[data-scene]');hoveredPreview=preview||null;},{passive:true});
+  document.addEventListener('focusin',e=>{const preview=e.target&&e.target.querySelector&&e.target.querySelector('.theme-preview[data-scene]');if(preview)hoveredPreview=preview;});
   function drawAtmosphere(now) {
     if(!window.CadenceAtmospheres) return;
     const canvas=document.getElementById('atmosphere');if(!canvas)return;
@@ -356,27 +360,30 @@
     const theme=root.dataset.theme||'nebula',motion=root.dataset.motion!=='false';
     const scene=theme+innerWidth+innerHeight+prefs.background+motion+prefs.flowSpeed;
     const artTime=window.CadenceFlow?window.CadenceFlow.time(now):24;
-    if(!document.hidden && now-lastPreview>100) {
+    if(!document.hidden && now-lastPreview>66) {
       lastPreview=now;
       document.querySelectorAll('.theme-preview[data-scene]').forEach(el=>{
         let preview=el.querySelector('canvas');
         if(!preview){preview=document.createElement('canvas');preview.setAttribute('aria-hidden','true');el.append(preview);}
         const width=Math.round(el.clientWidth),height=Math.round(el.clientHeight);if(!width||!height)return;
+        const live=motion&&el===hoveredPreview,key=width+'x'+height+':'+el.dataset.scene;
+        if(!live&&preview.dataset.still===key)return;
         const bounds=el.getBoundingClientRect();if(bounds.bottom<0||bounds.top>innerHeight)return;
         if(preview.width!==width||preview.height!==height){preview.width=width;preview.height=height;}
         window.CadenceAtmospheres.draw(preview.getContext('2d'),width,height,artTime,el.dataset.scene);
+        preview.dataset.still=live?'':key;
       });
     }
     if(!prefs.background||document.hidden||(!motion&&scene===lastScene))return;
     lastScene=scene;
     const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio||1,1.5),ctx=canvas.getContext('2d');if(!ctx)return;
     if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
-    ctx.setTransform(dpr,0,0,dpr,0,0);window.CadenceAtmospheres.draw(ctx,w,h,artTime,theme);
+    ctx.setTransform(dpr,0,0,dpr,0,0);window.CadenceAtmospheres.draw(ctx,w,h,artTime,theme,window.CadenceFlow&&window.CadenceFlow.scene);
   }
   function animate(now) { drawAtmosphere(now); requestAnimationFrame(animate); }
   requestAnimationFrame(animate);
   window.addEventListener('resize',()=>{lastScene='';drawAtmosphere();});
-  window.addEventListener('cadence-art-ready',()=>{lastScene='';drawAtmosphere();});
+  window.addEventListener('cadence-art-ready',()=>{lastScene='';document.querySelectorAll('.theme-preview canvas').forEach(el=>{el.dataset.still='';});drawAtmosphere();});
   reduced.addEventListener('change',()=>apply(store.getState()));
   document.addEventListener('visibilitychange',()=>{if(desktopReady)heartbeat();if(!document.hidden){lastScene='';poll();reconcile(true);}});
   window.addEventListener('online',()=>{poll();reconcile(true);});

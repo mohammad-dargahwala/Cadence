@@ -53,4 +53,28 @@ const target=context();for(let frame=0;frame<30;frame++)for(const [w,h]of [[1440
 assert.equal(sizes.length,2,'GPU dimensions are allocated once across backgrounds, timers and previews');
 assert(viewports.every(([x,y,w,h])=>x===0&&y>=0&&w<=950&&y+h<=620),'all render regions fit the fixed drawing buffer');
 assert(target.ops.filter(op=>op[0]==='drawImage').every(op=>op.length===10),'only the rendered GPU region is copied');
+// Pausing slows the world without stopping it; focus brings back its pace.
+{
+  const env2={window:{},document:{documentElement:{dataset:{}},hidden:false,createElement(){return {width:0,height:0,getContext:()=>context()};}}};
+  vm.runInNewContext(code,env2);const f=env2.window.CadenceFlow;
+  f.setTimer({running:true,mode:'focus',progress:0});let now=1000;f.time(now);
+  for(let i=0;i<300;i++)f.time(now+=16);
+  const a=f.time(now),runStep=f.time(now+=16)-a;
+  f.setTimer({running:false,mode:'focus',progress:0});for(let i=0;i<400;i++)f.time(now+=16);
+  const b=f.time(now),pausedStep=f.time(now+=16)-b;
+  assert(pausedStep>0,'a paused timer keeps the artwork breathing');assert(pausedStep<runStep*.6,'a paused timer slows the artwork');
+  f.setTimer({running:true,mode:'short',progress:0});for(let i=0;i<400;i++)f.time(now+=16);
+  const d=f.time(now);assert(f.time(now+=16)-d>runStep,'breaks move a little faster than focus');
+  f.setTimer({running:true,mode:'focus',progress:.8});for(let i=0;i<200;i++)f.time(now+=16);
+  assert(f.scene.story>.5&&f.scene.story<.8,'story eases toward timer progress');
+  f.emit('complete',{x:.4,y:.3,at:now/1000});assert(f.flourish(f.scene,'complete',3),'an emitted event is live');
+  for(let i=0;i<250;i++)f.time(now+=16);assert.equal(f.flourish(f.scene,'complete',3),null,'events expire');
+}
+// Fireflies fall into step as coupling grows with focus.
+{
+  const make=()=>{const r=(s=>()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;})(77);return Array.from({length:200},()=>({theta:r()*6.283,omega:6.283/(2.8+r()*.8),x:r()}));};
+  const loose=make(),tight=make();let Rl=0,Rt=0;
+  for(let i=0;i<3600;i++){Rl=flow.kuramoto(loose,1/60,.1);Rt=flow.kuramoto(tight,1/60,2.7);}
+  assert(Rl<.35,'early in a block the grove blinks out of step: '+Rl.toFixed(2));assert(Rt>.85,'late in a block the grove blinks together: '+Rt.toFixed(2));
+}
 console.log('Animation continuity passed: monotonic shared clock, smooth pace/pause, nonperiodic motion, fresh faded arrivals, persistent trails and stable GPU allocation.');

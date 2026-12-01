@@ -97,6 +97,109 @@ cadence-settings{display:block;grid-column:1/-1}
 #cadence-music[data-mode=artwork] .music-placeholder{width:94px;height:94px}
 #cadence-music[data-mode=artwork] .music-controls,#cadence-music[data-mode=artwork] .music-brand,#cadence-music[data-mode=artwork] .music-artist{display:none}
 #cadence-music[data-mode=artwork] .music-title{max-width:125px;text-align:center}
+/* ---------- each world's interface ---------- */
+:root{--font-display:'Instrument Sans',sans-serif;--font-label:'IBM Plex Mono',monospace;--r-card:18px;--r-btn:16px;--r-inner:11px;--ease:cubic-bezier(.34,1.4,.5,1);--paper:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27180%27%20height%3D%27180%27%3E%3Cfilter%20id%3D%27n%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20baseFrequency%3D%27.85%27%20numOctaves%3D%273%27%20stitchTiles%3D%27stitch%27/%3E%3CfeColorMatrix%20values%3D%270%200%200%200%20.36%200%200%200%200%20.31%200%200%200%200%20.22%200%200%200%20.11%200%27/%3E%3C/filter%3E%3Crect%20width%3D%27100%25%27%20height%3D%27100%25%27%20filter%3D%27url%28%23n%29%27/%3E%3C/svg%3E");--ricepaper:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27220%27%20height%3D%27220%27%3E%3Cfilter%20id%3D%27n%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20baseFrequency%3D%27.012%20.32%27%20numOctaves%3D%272%27%20stitchTiles%3D%27stitch%27/%3E%3CfeColorMatrix%20values%3D%270%200%200%200%201%200%200%200%200%20.82%200%200%200%200%20.6%200%200%200%20.07%200%27/%3E%3C/filter%3E%3Crect%20width%3D%27100%25%27%20height%3D%27100%25%27%20filter%3D%27url%28%23n%29%27/%3E%3C/svg%3E");--washi:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27200%27%20height%3D%27200%27%3E%3Cfilter%20id%3D%27n%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20baseFrequency%3D%27.05%20.6%27%20numOctaves%3D%272%27%20stitchTiles%3D%27stitch%27/%3E%3CfeColorMatrix%20values%3D%270%200%200%200%20.72%200%200%200%200%20.35%200%200%200%200%20.5%200%200%200%20.07%200%27/%3E%3C/filter%3E%3Crect%20width%3D%27100%25%27%20height%3D%27100%25%27%20filter%3D%27url%28%23n%29%27/%3E%3C/svg%3E")}
+.c-logo{width:30px;height:30px;flex:none;border-radius:9px;background:var(--accent);-webkit-mask:var(--glyph) center/contain no-repeat;mask:var(--glyph) center/contain no-repeat;transition:background .6s}
+.c-glyph{display:block;width:44px;height:44px;border-radius:50%;background:var(--accent);-webkit-mask:var(--glyph) center/contain no-repeat;mask:var(--glyph) center/contain no-repeat}
+.alarm-glyph{animation:glyphCall 1.8s var(--ease) infinite}
+@keyframes glyphCall{0%,100%{transform:scale(1);opacity:1}45%{transform:scale(1.22);opacity:.7}}
+.c-card,.c-modal,.c-menu,.c-toast{border-radius:var(--r-card)!important;transition:background-color .5s,border-color .5s,box-shadow .5s}
+.c-btn,.c-btn-primary,.c-chip,.c-input,.c-segment,.c-nav{border-radius:var(--r-btn)!important}
+.c-segment button,.c-nav button,.c-nav>div:first-child{border-radius:var(--r-inner)!important}
+.c-btn,.c-btn-primary,.c-chip,.c-toggle,.c-knob,.c-dot{transition-timing-function:var(--ease)!important}
+.c-h,.c-metric{font-family:var(--font-display)!important}
+.c-label{font-family:var(--font-label)!important}
+.c-kbd{display:inline-block;min-width:20px;padding:2px 7px;border:1px solid var(--card-b);border-bottom-width:2px;border-radius:6px;background:var(--pill);color:var(--fg);font:500 11px 'IBM Plex Mono',monospace;text-align:center}
+.shortcut-hint{margin-top:-8px;padding:4px 8px;border:0;background:transparent;color:var(--fg3);font:400 11.5px 'Instrument Sans',sans-serif;transition:color .25s}
+.shortcut-hint:hover{color:var(--fg2)}.shortcut-hint .c-kbd{font-size:10px;padding:1px 5px}
+@media(pointer:coarse){.shortcut-hint{display:none}}
+.theme-preview.mini{width:46px;height:30px;flex:none;border-radius:7px}
+.theme-preview.mini:after{display:none}
+.theme-status{font:400 10.5px var(--font-label);color:var(--fg3);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.theme-menu{animation-timing-function:var(--ease)!important}
+.c-view{animation:viewIn .6s var(--ease)}
+.c-view>*{animation:viewIn .7s var(--ease) backwards}
+.c-view>*:nth-child(2){animation-delay:.04s}.c-view>*:nth-child(3){animation-delay:.08s}.c-view>*:nth-child(4){animation-delay:.12s}.c-view>*:nth-child(n+5){animation-delay:.16s}
+@keyframes viewIn{from{opacity:0;transform:translateY(12px)}}
+.help-sheet{animation:alarmIn .35s var(--ease)}
+/* The theme switch opens the new world as a circle; see revealWorld(). */
+#theme-veil{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+html[data-background=false] #theme-veil{display:none}
+/* Immersive focus: everything but the timer and its start button steps back. */
+.app-shell header,.mode-tabs,.timer-actions .c-btn,.timer-detail,.shortcut-hint,.timer-actions .c-btn-primary{transition:opacity .9s ease,transform .25s var(--ease)!important}
+html[data-immersive=true] .app-shell header,html[data-immersive=true] .mode-tabs,html[data-immersive=true] .timer-actions .c-btn,html[data-immersive=true] .timer-detail,html[data-immersive=true] .shortcut-hint{opacity:0;pointer-events:none}
+html[data-immersive=true] .timer-actions .c-btn-primary{opacity:.28}
+html[data-immersive=true] #cadence-music{opacity:.4;transition:opacity .9s}
+html[data-immersive=true] #pcRing,html[data-immersive=true] #pcDot{opacity:0!important}
+
+/* Nebula Bloom: frosted glass and an iridescent primary. */
+[data-theme=nebula] .c-card{box-shadow:0 0 0 1px #d7b5f60f,0 24px 70px -36px #9b63c870!important}
+[data-theme=nebula] .c-btn-primary{background:linear-gradient(115deg,#e9d2fd,#d7b5f6 38%,#9fe1ea 70%,#e9d2fd)!important;background-size:220% 100%!important;animation:iridescence 7s ease-in-out infinite}
+@keyframes iridescence{50%{background-position:100% 0}}
+[data-theme=nebula] .c-logo{animation:twinkle 6s ease-in-out infinite}
+@keyframes twinkle{50%{transform:scale(.82) rotate(45deg);opacity:.8}}
+/* Event Horizon: hairlines, hard corners, mono type, an outlined amber primary. */
+[data-theme=horizon]{--r-inner:2px}
+[data-theme=horizon] .c-card,[data-theme=horizon] .c-menu,[data-theme=horizon] .c-modal,[data-theme=horizon] .c-toast{background:#08090dd9!important;border-color:#f5cb912e!important;box-shadow:inset 0 1px 0 #f5cb9114!important}
+[data-theme=horizon] .c-btn-primary{background:transparent!important;color:#ffe6c2!important;border:1px solid #f5cb91!important;box-shadow:0 0 26px -8px #f5a34580,inset 0 0 18px -8px #f5cb9199!important;letter-spacing:.06em!important;text-transform:uppercase;font-size:12.5px!important}
+[data-theme=horizon] .c-btn-primary:hover{background:#f5cb9114!important}
+[data-theme=horizon] .c-h{text-transform:uppercase;letter-spacing:.14em!important;font-size:11.5px!important;font-weight:500!important}
+[data-theme=horizon] .c-thumb{border-radius:2px!important;width:10px!important;margin-left:-5px!important;background:#f5cb91!important}
+[data-theme=horizon] .c-logo{animation:spin 28s linear infinite}
+/* Painted Valley: paper grain, ink, serif, brushed corners. */
+[data-theme=valley]{--r-inner:10px 8px 11px 7px}
+[data-theme=valley] .c-card,[data-theme=valley] .c-modal,[data-theme=valley] .c-menu,[data-theme=valley] .c-toast{background-color:#f6efdfeb!important;background-image:var(--paper)!important;border-color:#6b5f4a30!important;box-shadow:0 18px 44px -28px #4a3e2a90,inset 0 1px 0 #fffdf5!important}
+[data-theme=valley] .c-btn-primary{background:#5d5f44!important;color:#f8f1e1!important;box-shadow:0 10px 22px -12px #3c3a2acc!important}
+[data-theme=valley] .c-h{font-weight:500!important;font-size:16.5px!important;letter-spacing:-.01em}
+[data-theme=valley] .c-label{font-variant:small-caps;text-transform:lowercase;letter-spacing:.06em!important;font-size:12.5px!important}
+[data-theme=valley] .c-metric{font-weight:400!important}
+/* Abyssal Ballet: liquid glass, pills, and a ripple on press. */
+[data-theme=abyss]{--r-inner:999px}
+[data-theme=abyss] .c-card,[data-theme=abyss] .c-menu,[data-theme=abyss] .c-modal{background:linear-gradient(165deg,#15495acc,#0a2d3bd9)!important;border-color:#a5dcd94a!important;box-shadow:inset 0 1px 14px #b0f4ec18,0 26px 70px -34px #000!important}
+[data-theme=abyss] .c-btn-primary{background:radial-gradient(140% 120% at 30% 0%,#d4fbf6,#9de5e7 50%,#7cc6d6)!important}
+[data-theme=abyss] .c-btn-primary:active,[data-theme=abyss] .c-btn:active{animation:pressRipple .7s ease-out}
+@keyframes pressRipple{from{box-shadow:0 0 0 0 #9de5e7aa}to{box-shadow:0 0 0 18px #9de5e700}}
+[data-theme=abyss] .c-logo{animation:bob 3.4s ease-in-out infinite}
+@keyframes bob{20%{transform:translateY(-3px) scale(.92,1.06)}55%{transform:translateY(-1px)}}
+/* Lantern Drift: rice paper, warm light, a flickering primary. */
+[data-theme=lantern] .c-card,[data-theme=lantern] .c-menu,[data-theme=lantern] .c-modal,[data-theme=lantern] .c-toast{background-color:#2a1b2ad9!important;background-image:var(--ricepaper)!important;border-color:#f6c08930!important}
+[data-theme=lantern] .c-btn-primary{background:radial-gradient(120% 150% at 50% 115%,#ffe7b0,#f6c089 45%,#d98a6a)!important;color:#4a2530!important;animation:flicker 3.4s infinite}
+@keyframes flicker{0%,100%{box-shadow:0 14px 34px -10px #f9b65a88}37%{box-shadow:0 14px 42px -8px #f9b65ab0}41%{box-shadow:0 14px 26px -12px #f9b65a60}64%{box-shadow:0 14px 38px -9px #f9b65a9a}}
+[data-theme=lantern] .c-h{font-size:19px!important;font-weight:600!important;letter-spacing:.005em}
+[data-theme=lantern] .c-label{letter-spacing:.22em!important;font-size:11.5px!important;font-weight:600!important}
+[data-theme=lantern] .c-metric{font-weight:500!important;font-size:38px!important}
+[data-theme=lantern] .c-logo{animation:flame 4s infinite}
+@keyframes flame{0%,100%{opacity:1}43%{opacity:.82}47%{opacity:1}71%{opacity:.9}}
+/* Cherry Blossom: washi, italic serif, petal-shaped handles. */
+[data-theme=sakura] .c-card,[data-theme=sakura] .c-modal,[data-theme=sakura] .c-menu,[data-theme=sakura] .c-toast{background-color:#fff8fae6!important;background-image:var(--washi)!important;border-color:#c98aa830!important;box-shadow:0 22px 54px -36px #a34b7370!important}
+[data-theme=sakura] .c-btn-primary{background:linear-gradient(135deg,#bb5a86,#a34b73 52%,#8c62a8)!important;box-shadow:0 12px 28px -12px #a34b73a0!important}
+[data-theme=sakura] .c-h{font-style:italic;font-weight:400!important;font-size:18px!important}
+[data-theme=sakura] .c-label{font-style:italic;letter-spacing:.04em!important;font-size:12px!important;text-transform:lowercase}
+[data-theme=sakura] .c-thumb{border-radius:0 75% 0 75%!important;transform:rotate(-45deg);background:#a34b73!important}
+[data-theme=sakura] .c-knob{border-radius:0 75% 0 75%!important}
+[data-theme=sakura] .c-logo{animation:spin 40s linear infinite}
+/* Rivers of Color: a marbled border that keeps turning. */
+@property --marble{syntax:'<angle>';inherits:false;initial-value:0deg}
+[data-theme=solstice] .c-card{border-color:transparent!important;background:linear-gradient(#1b1726e8,#1b1726e8) padding-box,conic-gradient(from var(--marble),#e999a8,#83bebb,#ebcda4,#a18cb6,#e999a8) border-box!important;animation:marble 16s linear infinite}
+@keyframes marble{to{--marble:360deg}}
+[data-theme=solstice] .c-btn-primary{background:linear-gradient(110deg,#ffd1ad,#f38e9a 55%,#c69bd6)!important;color:#20142a!important}
+[data-theme=solstice] .c-h{font-weight:700!important;letter-spacing:-.02em}
+[data-theme=solstice] .c-logo{background:conic-gradient(from 0deg,#e999a8,#83bebb,#ebcda4,#a18cb6,#e999a8);animation:spin 18s linear infinite}
+/* Stardust: dotted constellation lines and a little starlight on hover. */
+[data-theme=aurora] .c-card,[data-theme=aurora] .c-menu{border-style:dotted!important;border-color:#dbc1f266!important;background-color:#0a1122c7!important}
+[data-theme=aurora] .c-h{text-transform:uppercase;letter-spacing:.16em!important;font-size:11.5px!important;font-weight:500!important}
+[data-theme=aurora] .c-btn-primary:hover,[data-theme=aurora] .c-btn:hover{box-shadow:0 0 0 1px #ffffff40,0 0 28px #dbc1f299!important}
+[data-theme=aurora] .c-dot{box-shadow:0 0 8px currentColor}
+[data-theme=aurora] .c-logo{animation:spin 60s linear infinite}
+/* Firefly Grove: moss, leaf shapes, and a firefly glow on hover. */
+[data-theme=tidal]{--r-inner:14px 5px 14px 5px}
+[data-theme=tidal] .c-card,[data-theme=tidal] .c-menu,[data-theme=tidal] .c-modal{background:linear-gradient(170deg,#103430db,#0a2523e0)!important;border-color:#b3d98730!important}
+[data-theme=tidal] .c-btn-primary:hover,[data-theme=tidal] .c-btn:hover,[data-theme=tidal] .c-chip:hover{box-shadow:0 0 24px -2px #e5f5a070!important}
+[data-theme=tidal] .c-dot{border-radius:999px 2px 999px 2px!important}
+[data-theme=tidal] .c-thumb{border-radius:999px 3px 999px 3px!important;background:#e5f5a0!important;box-shadow:0 0 14px #e5f5a088!important}
+[data-theme=tidal] .c-logo{animation:sway 5.5s ease-in-out infinite;transform-origin:15% 90%}
+@keyframes sway{50%{transform:rotate(-9deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}
 @media(pointer:coarse){*{cursor:auto!important}#pcRing,#pcDot{display:none!important}}
 @media(max-width:700px){
   .experience-grid{grid-template-columns:1fr}.ex-card{padding:20px}
