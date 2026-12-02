@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const TAU = Math.PI * 2, cache = new Map();
-  const added = new Set(['nebula','horizon','valley','abyss','lantern']);
+  const added = new Set(['nebula','horizon','valley','abyss','lantern','polar','rain','dunes']);
   const aliases = {graphite:'nebula', ember:'lantern', mist:'valley', clay:'valley'};
   const IDLE = {story:0,progress:0,now:0,events:[],pointer:{active:0}};
   const SANS="'Instrument Sans',system-ui,sans-serif", MONO="'IBM Plex Mono',monospace", FRAUNCES="'Fraunces',Georgia,serif", CORMORANT="'Cormorant Garamond',Georgia,serif";
@@ -24,7 +24,10 @@
     sakura:{display:FRAUNCES,label:FRAUNCES,rCard:'26px',rBtn:'999px',ease:'cubic-bezier(.4,1.3,.5,1)',glyph:svg(flower())},
     solstice:{display:SANS,label:MONO,rCard:'20px',rBtn:'14px',ease:'cubic-bezier(.6,.05,.25,1.15)',glyph:svg('M12 1.5c4.5 5.4 7.5 9.2 7.5 13a7.5 7.5 0 0 1-15 0c0-3.8 3-7.6 7.5-13z')},
     aurora:{display:MONO,label:MONO,rCard:'16px',rBtn:'12px',ease:'cubic-bezier(.25,.8,.3,1)',glyph:svg('M12 1l1.9 7.4L21 5.6l-4.8 5.6L23 12l-6.8.8L21 18.4l-7.1-2.8L12 23l-1.9-7.4L3 18.4l4.8-5.6L1 12l6.8-.8L3 5.6l7.1 2.8z')},
-    tidal:{display:SANS,label:MONO,rCard:'30px 12px 30px 12px',rBtn:'18px 6px 18px 6px',ease:'cubic-bezier(.35,1.1,.45,1)',glyph:svg('M3.5 20.5C3.5 9 11 3.8 21.5 2.5c-1 10.6-6.6 18-18 18z')}
+    tidal:{display:SANS,label:MONO,rCard:'30px 12px 30px 12px',rBtn:'18px 6px 18px 6px',ease:'cubic-bezier(.35,1.1,.45,1)',glyph:svg('M3.5 20.5C3.5 9 11 3.8 21.5 2.5c-1 10.6-6.6 18-18 18z')},
+    polar:{display:SANS,label:MONO,rCard:'24px',rBtn:'999px',ease:'cubic-bezier(.3,1.2,.4,1)',glyph:svg('M2 20C3.5 11 6 5 7.5 5S9 11 12 11s3-8 4.5-8S21 10 22 20z')},
+    rain:{display:SANS,label:MONO,rCard:'10px',rBtn:'8px',ease:'cubic-bezier(.5,0,.3,1)',glyph:svg('M3 3h18v18H3zM5 5v6h6V5zm8 0v6h6V5zM5 13v6h6v-6zm8 0v6h6v-6z')},
+    dunes:{display:CORMORANT,label:MONO,rCard:'28px 28px 12px 12px',rBtn:'12px',ease:'cubic-bezier(.45,.05,.3,1)',glyph:svg('M1 19c4-6 8-8 12-6 3 1.5 5 1 10-3v11H1z')}
   };
   function theme(id,name,bg,bg2,accent,accent2,description,status,light=false) {
     return {name,bg,bg2,accent,accent2,description,status,art:true,light,ui:ui[id],
@@ -41,7 +44,10 @@
     sakura:theme('sakura','Cherry Blossom','#f6eef3','#fff8fb','#a34b73','#8070b0','Calm spells and sudden gusts. Petals tumble, and gather on the ground as you focus.','in bloom',true),
     solstice:theme('solstice','Rivers of Color','#15131e','#211d2c','#ffc59b','#f38e9a','Marbled pigment you can drag with the cursor. The colour deepens through every block.','a moment in motion'),
     aurora:theme('aurora','Stardust','#080f20','#10192c','#dbc1f2','#9ecbdc','Particles hold true orbits around the dial and gather into a ring as you focus.','a little space to focus'),
-    tidal:theme('tidal','Firefly Grove','#061c22','#0c292b','#b3d987','#82c8a7','Fireflies wander and blink, and fall into rhythm with each other the longer you focus.','room to grow')
+    tidal:theme('tidal','Firefly Grove','#061c22','#0c292b','#b3d987','#82c8a7','Fireflies wander and blink, and fall into rhythm with each other the longer you focus.','room to grow'),
+    polar:theme('polar','Aurora Veil','#061725','#102b38','#9aeccf','#bd9bea','Silken curtains fold over a frozen lake, gathering into a luminous crown.','under the northern lights'),
+    rain:theme('rain','Rainlit Window','#101a29','#1d2939','#b6d8e7','#e5bb9b','Raindrops gather on glass. Beyond them, city lights and passing headlights melt into color.','a quiet place inside'),
+    dunes:theme('dunes','Dune Reverie','#e4c6a3','#f5e1c5','#805b43','#a27063','Wind combs warm sand into ripples. A distant dust devil wanders beneath the evening sun.','where time settles',true)
   };
   themes.sakura.fg='#302336';themes.sakura.fg2='#514656';themes.sakura.fg3='#716575';
   function resolve(id){return themes[id]?id:aliases[id]||'nebula';}
@@ -58,7 +64,7 @@
     const a=points[Math.max(0,i-1)],b=points[i],c=points[i+1],d=points[Math.min(points.length-1,i+2)];
     return b.map((n,axis)=>.5*((2*n)+(-a[axis]+c[axis])*v+(2*a[axis]-5*n+4*c[axis]-d[axis])*v*v+(-a[axis]+3*n-3*c[axis]+d[axis])*v*v*v));
   }
-  function glow(c,x,y,r,color){const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'transparent');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);}
+  function glow(c,x,y,r,color){const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,color.slice(0,7)+'00');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);}
   function gradient(c,w,h,colors){const g=c.createLinearGradient(0,0,0,h);colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));c.fillStyle=g;c.fillRect(0,0,w,h);}
   function cached(id,w,h,draw){
     const key=id+':'+Math.round(w)+':'+Math.round(h);if(cache.has(key))return cache.get(key);
@@ -140,9 +146,10 @@
   function blackHole(c,w,h,t,bubble,sc){
     gradient(c,w,h,['#05070e','#110e16','#08080d']);
     const heat=smooth(sc.story),tight=1-.16*heat;
-    const r=Math.min(w*(bubble?.285:.19),h*(bubble?.285:.225)),cx=w*.5,cy=h*(bubble?.5:.51),done=F().flourish(sc,'complete',3);
+    const r=Math.min(w*(bubble?.37:.19),h*(bubble?.37:.225)),cx=w*.5,cy=h*(bubble?.5:.51),done=F().flourish(sc,'complete',3);
     const shock=done?{R:r*(1.2+done.u*9),fade:1-done.u}:null;
     lensedStars(c,w,h,t,cx,cy,r,bubble?25:230,F().pointerIn(sc,w,h,bubble),shock);
+    if(window.CadenceSceneEvents)window.CadenceSceneEvents.draw(c,w,h,t,'horizon',bubble);
     c.save();c.translate(cx,cy);c.rotate(-.085+Math.sin(t*.029)*.025);
     glow(c,0,0,r*3.4,'#d16b2d'+hex2(.09+heat*.08));glow(c,0,0,r*1.5,'#ffc37c'+hex2(.23+heat*.2));
     // The far side of the disk is bent up over the shadow, like a luminous crown.
@@ -162,6 +169,15 @@
       c.beginPath();c.ellipse(0,0,rx,ry,0,a,a+.13+u*.12);c.stroke();
     }
     c.globalAlpha=1;
+    // Matter travels from the outer disk to the shadow, which occludes every
+    // arrival. Per-particle births fade in; nothing teleports across the hole.
+    for(const p of window.CadenceFlow.travel(c,t,'infall:'+bubble,bubble?55:190,.045,.095)){
+      const point=u=>{const radius=r*(.70+5.2*(1-u)**1.8),a=p.phase+u*4.7;return [Math.cos(a)*radius,Math.sin(a)*radius*(.24+.22*(1-u))];};
+      const [x,y]=point(p.u),[px,py]=point(Math.max(0,p.u-.012));
+      c.globalAlpha=p.alpha*(.32+p.size*.65);c.strokeStyle=p.size>.7?'#ffedc6':'#e6a16a';c.lineWidth=bubble?.7:.6+p.size;
+      c.beginPath();c.moveTo(px,py);c.lineTo(x,y);c.stroke();
+    }c.globalAlpha=1;
+    if(window.CadenceSceneEvents)window.CadenceSceneEvents.infall(c,r,t,bubble);
     c.fillStyle='#030407';c.beginPath();c.arc(0,0,r*.99,0,TAU);c.fill();
     const flare=done?Math.sin(Math.PI*Math.min(1,done.u*1.6)):0;
     c.strokeStyle='rgba(255,225,163,'+(.73+flare*.27)+')';c.lineWidth=r*(.016+flare*.07);c.beginPath();c.arc(0,0,r*1.006,0,TAU);c.stroke();
@@ -323,6 +339,7 @@
     const deep=smooth(sc.story),S=Math.min(w,h),done=F().flourish(sc,'complete',3);
     gradient(c,w,h,[lerpColor('#092c42','#041723',deep),lerpColor('#062332','#020f18',deep),lerpColor('#02141f','#010910',deep)]);
     glow(c,w*.5,-h*.15,w*.7,'#277692'+hex2(.23*(1-.7*deep)));
+    if(window.CadenceSceneEvents)window.CadenceSceneEvents.draw(c,w,h,t,'abyss',bubble);
     c.save();c.globalCompositeOperation='screen';
     for(let j=0;j<6;j++){
       const x=w*(.12+j*.17+Math.sin(t*.07+j)*.035),g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#72cfdd'+hex2(.045*(1-.75*deep)));g.addColorStop(1,'transparent');c.fillStyle=g;c.beginPath();c.moveTo(x,0);c.lineTo(x+w*.08,h);c.lineTo(x+w*.20,h);c.lineTo(x+w*.026,0);c.fill();
@@ -382,9 +399,10 @@
   }
   function lanterns(c,w,h,t,bubble,sc){
     gradient(c,w,h,['#19152b','#493047','#a65c5b']);glow(c,w*.72,h*.52,w*.5,'#ed9c6926');
+    const breeze=window.CadenceSceneEvents&&window.CadenceSceneEvents.sample('lantern',t).find(e=>e.type==='breeze'),wind=breeze?Math.sin(breeze.u*Math.PI)*breeze.alpha*.055:0;
     const s=buoyantSway(c,t,bubble,sc,w,h),waterY=h*.81,S=Math.min(w*1.3,h);
     const placed=s.list.map(l=>{const sway=Math.sin(t*l.freq*TAU+l.phase),d=DEPTH[l.depth];
-      return {l,x:w*(l.x+sway*l.amp*(.6+.4*Math.abs(s.wind))),y:h*l.y,size:(.010+l.size*.023)*S*d.scale,alpha:d.alpha*clamp(l.age/1.8,0,1),rot:Math.cos(t*l.freq*TAU+l.phase)*.1+s.wind*.05,flick:.78+.22*drift(t*2.7+l.phase*10,l.seed)+.06*drift(t*9,l.seed+1)};});
+      return {l,x:w*(l.x+sway*l.amp*(.6+.4*Math.abs(s.wind))+wind*(.5+l.size)),y:h*l.y,size:(.010+l.size*.023)*S*d.scale,alpha:d.alpha*clamp(l.age/1.8,0,1),rot:Math.cos(t*l.freq*TAU+l.phase)*.1+s.wind*.05,flick:.78+.22*drift(t*2.7+l.phase*10,l.seed)+.06*drift(t*9,l.seed+1)};});
     if(!bubble){
       ridge(c,w,h,[[0,.72],[.16,.54],[.30,.65],[.48,.58],[.63,.70],[.8,.56],[1,.69]],'#31283b');
       ridge(c,w,h,[[0,.8],[.12,.73],[.29,.82],[.44,.75],[.6,.82],[.78,.72],[1,.78]],'#241e32');
@@ -404,12 +422,13 @@
       paperLantern(c,p.x,p.y,p.size,t,p.l.phase,p.flick,p.rot);
     }c.globalAlpha=1;
   }
-  const renderers={nebula,horizon:blackHole,valley,abyss,lantern:lanterns};
+  const extra=id=>(c,w,h,t,bubble)=>window.CadenceExtraWorlds.draw(c,w,h,t,id,bubble);
+  const renderers={nebula,horizon:blackHole,valley,abyss,lantern:lanterns,polar:extra('polar'),rain:extra('rain'),dunes:extra('dunes')};
   function draw(c,w,h,t,id,bubble=false,sc){if(!added.has(id))return false;c.save();renderers[id](c,w,h,t,bubble,sc||IDLE);c.restore();return true;}
   function timer(c,w,h,t,id,fraction,sc){
     if(!added.has(id))return false;sc=sc||IDLE;const f=Math.max(0,Math.min(1,fraction)),s=Math.min(w,h),face=c.canvas&&c.canvas.parentElement,done=F()&&F().flourish(sc,'complete',3);
     c.save();c.clearRect(0,0,w,h);
-    if(face)face.style.borderRadius=id==='lantern'?'24% 24% 29% 29% / 20% 20% 32% 32%':id==='valley'?'44% 56% 51% 49% / 49% 47% 53% 51%':id==='abyss'?'48% 48% 44% 44% / 37% 37% 63% 63%':'50%';
+    if(face)face.style.borderRadius=id==='lantern'?'24% 24% 29% 29% / 20% 20% 32% 32%':id==='valley'||id==='dunes'?'44% 56% 51% 49% / 49% 47% 53% 51%':id==='rain'?'35% 35% 40% 40%':id==='abyss'?'48% 48% 44% 44% / 37% 37% 63% 63%':'50%';
     if(id==='lantern'){
       gradient(c,w,h,['#f8dab0','#f0bf8e','#c78870']);
       for(let j=0;j<9;j++){const u=j/8,x=w*(.08+u*.84);c.strokeStyle='#854e4a30';c.lineWidth=1;c.beginPath();c.moveTo(x,0);c.bezierCurveTo(x+(u-.5)*22,h*.3,x+(u-.5)*20,h*.7,x,h);c.stroke();}
@@ -421,12 +440,13 @@
       const u=(t%3.4)/3.4,squeeze=u<.22?Math.sin(Math.PI*u/.22):0,light=1+smooth(sc.story)*.6+(done?2.5*Math.sin(Math.PI*done.u):0);
       jelly(c,w*.5,h*.40-squeeze*h*.01,w*.42,t,1.6,squeeze*.6,light);
       for(let i=0;i<38;i++){const a=i/38*TAU;c.fillStyle=i/38<f?'#beeee3':'#bceee329';c.beginPath();c.arc(w*.5+Math.cos(a)*w*.43,h*.52+Math.sin(a)*h*.40,1.3,0,TAU);c.fill();}
-    }else draw(c,w,h,t,id,true,sc);
-    if(id!=='lantern'&&id!=='valley'){
-      const g=c.createRadialGradient(w*.5,h*.5,0,w*.5,h*.5,w*.39);g.addColorStop(0,id==='horizon'?'#030407e8':'#071220c7');g.addColorStop(1,'transparent');c.fillStyle=g;c.fillRect(0,0,w,h);
+    }else if(['polar','rain','dunes'].includes(id))window.CadenceExtraWorlds.timer(c,w,h,t,id,f);
+    else draw(c,w,h,t,id,true,sc);
+    if(id!=='lantern'&&id!=='valley'&&id!=='dunes'){
+      const g=c.createRadialGradient(w*.5,h*.5,0,w*.5,h*.5,w*(id==='horizon'?.45:.39));g.addColorStop(0,id==='horizon'?'#030407fc':'#071220c7');if(id==='horizon')g.addColorStop(.80,'#030407f5');g.addColorStop(1,id==='horizon'?'#03040700':'#07122000');c.fillStyle=g;c.fillRect(0,0,w,h);
     }
     if(id!=='lantern'&&id!=='abyss'){
-      c.strokeStyle=id==='valley'?'#776c569e':id==='horizon'?'#ffe1a4dd':'#d6bbfac2';c.lineWidth=id==='horizon'?2:1.4;c.beginPath();c.arc(w*.5,h*.5,s*.455,-Math.PI*.5,-Math.PI*.5+TAU*f);c.stroke();
+      c.strokeStyle=id==='valley'?'#776c569e':id==='horizon'?'#ffe1a4dd':themes[id].accent;c.lineWidth=id==='horizon'?2:1.4;c.beginPath();c.arc(w*.5,h*.5,s*.455,-Math.PI*.5,-Math.PI*.5+TAU*f);c.stroke();
       if(id==='nebula'){c.save();c.translate(w*.5,h*.5);c.rotate(t*.07);c.strokeStyle='#d6c7ff40';c.lineWidth=.6;c.beginPath();c.ellipse(0,0,w*.48,h*.37,0,0,TAU);c.stroke();c.restore();}
     }
     c.restore();return true;

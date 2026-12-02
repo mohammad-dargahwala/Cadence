@@ -22,7 +22,9 @@ async function createWorkspace(db) {
 async function ensureWorkspace(db, id) {
   const row = await db.prepare('SELECT * FROM workspaces WHERE id = ?').bind(id).first();
   if (!row) return null;
-  await db.prepare('UPDATE workspaces SET seen_at = ? WHERE id = ?').bind(Date.now(), id).run();
+  if (Date.now() - row.seen_at >= 60000) {
+    await db.prepare('UPDATE workspaces SET seen_at = ? WHERE id = ?').bind(Date.now(), id).run();
+  }
   return row;
 }
 
@@ -65,6 +67,14 @@ async function getSessions(db, workspaceId, since = 0) {
   const { results } = await db
     .prepare('SELECT * FROM sessions WHERE workspace_id = ? AND ended_at > ? ORDER BY ended_at ASC LIMIT 5000')
     .bind(workspaceId, since)
+    .all();
+  return results.map(rowToSession);
+}
+
+async function getFocusSessions(db, workspaceId) {
+  const { results } = await db
+    .prepare("SELECT * FROM sessions WHERE workspace_id = ? AND mode = 'focus'")
+    .bind(workspaceId)
     .all();
   return results.map(rowToSession);
 }
@@ -209,6 +219,8 @@ module.exports = {
   ensureWorkspace,
   insertSessions,
   getSessions,
+  getFocusSessions,
+  rowToSession,
   putTasks,
   getTasks,
   putSettings,

@@ -19,3 +19,9 @@ migrations_dir = "migrations"
 
 [observability]
 enabled = true
+
+[vars]
+NOTION_DATA_SOURCE_ID = "09fe9ce0-793b-4103-b5d6-19f7bb399fb1"
+
+[triggers]
+crons = ["*/5 * * * *"]

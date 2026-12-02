@@ -10,10 +10,11 @@ function context(){
 const env={window:{},document:{createElement:()=>({width:0,height:0,getContext:()=>context()})}};
 vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../public/art-worlds.js'),'utf8'),env);
 vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../public/flow-engine.js'),'utf8'),env);
+for(const file of ['extra-worlds.js','scene-events.js'])vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../public/'+file),'utf8'),env);
 vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../public/atmospheres.js'),'utf8'),env);
 const signatures=[];
 const ids=Object.keys(env.window.CadenceWorlds.themes);
-assert.equal(ids.length,9,'curated catalog contains nine worlds');
+assert.equal(ids.length,12,'curated catalog contains twelve worlds');
 for(const id of ids){
   for(const [w,h] of [[390,844],[1440,900]]){
     const first=context(),next=context();env.window.CadenceAtmospheres.draw(first,w,h,24,id);env.window.CadenceAtmospheres.draw(next,w,h,34,id);
@@ -25,7 +26,7 @@ for(const id of ids){
     if(w===1440)signatures.push(JSON.stringify(first.ops.slice(-80)));
   }
 }
-assert.equal(new Set(signatures).size,9,'nine scenes have distinct drawing geometry');
+assert.equal(new Set(signatures).size,12,'twelve scenes have distinct drawing geometry');
 const timers=[];
 for(const id of ids){
   const c=context();env.window.CadenceAtmospheres.drawTimer(c,340,340,24,id,.8);
@@ -35,7 +36,7 @@ for(const id of ids){
   assert.equal(c.depth,0,'timer restores canvas state');assert(shape,'each custom timer has a defined silhouette');
   timers.push(JSON.stringify(c.ops.slice(-100)));
 }
-assert.equal(new Set(timers).size,9,'timer worlds have distinct compositions');
+assert.equal(new Set(timers).size,12,'timer worlds have distinct compositions');
 const moving=context();env.window.CadenceAtmospheres.draw(moving,900,600,0,'aurora');
 const start=JSON.stringify(moving.ops);moving.ops.length=0;
 for(let i=1;i<=60;i++)env.window.CadenceAtmospheres.draw(moving,900,600,i/30,'aurora');
@@ -47,7 +48,9 @@ assert.equal(env.window.CadenceWorlds.resolve('unknown'),'nebula','unknown prefe
 // Each world tells the story of a block, marks its end, and lets the flourish go.
 const Flow=env.window.CadenceFlow,A=env.window.CadenceAtmospheres;
 const ops=(draw)=>{const c=context();draw(c);return JSON.stringify(c.ops);};
-for(const id of ids){
+// Aurora Veil, Rainlit Window and Dune Reverie have signature events (below) but no block story yet.
+const storyIds=ids.filter(id=>!['polar','rain','dunes'].includes(id));
+for(const id of storyIds){
   const scene=story=>Flow.makeScene({story,progress:story,now:100});
   const early=ops(c=>A.draw(c,1440,900,30,id,scene(.1))),late=ops(c=>A.draw(c,1440,900,30,id,scene(.9)));
   assert(early!==late,'the scene changes across a focus block: '+id);
@@ -60,4 +63,21 @@ for(const id of ids){
   const ripple=Flow.makeScene({now:100.4,events:[{name:'start',x:.5,y:.45,at:100}]});
   assert(ops(c=>A.draw(c,1440,900,30,id,ripple))!==ops(c=>A.draw(c,1440,900,30,id,quiet)),'starting the timer ripples through the world: '+id);
 }
-console.log('Nine distinct evolving scenes and countdown dials render at phone/desktop sizes; each tells the story of a block, flourishes at completion and ripples on start; retired preferences migrate safely.');
+
+// Exercise every signature moment at entrance, peak and exit in both surfaces.
+// This catches invalid paths and canvas-state leaks hidden by long natural gaps.
+const events=env.window.CadenceSceneEvents;
+for(const id of ids){
+  let startTime=1000;
+  for(const def of events.catalog[id]){
+    assert.equal(events.cue(id,startTime),def.label);
+    for(const phase of [0,.03,.5,.97,1]){
+      const c=context(),t=startTime+phase*def.duration;
+      env.window.CadenceAtmospheres.draw(c,390,844,t,id);
+      env.window.CadenceAtmospheres.drawTimer(c,230,230,t,id,.5);
+      assert.equal(c.depth,0,'event restores canvas state: '+id+'/'+def.type);
+    }
+    startTime+=100;
+  }
+}
+console.log('Twelve distinct evolving scenes, dials and every signature event render at phone/desktop sizes; the story worlds tell the story of a block, flourish at completion and ripple on start; retired preferences migrate safely.');

@@ -5,25 +5,12 @@
  * Worker's authoritative computation are literally the same code path. */
 
 const { computeAnalytics } = require('../public/analytics-core.js');
+const { getTimer } = require('./timer');
+const notion = require('./notion-sessions');
 
-async function analytics(db, workspaceId, today, opts = {}) {
-  const { results } = await db
-    .prepare(
-      `SELECT seconds, category, local_date AS localDate, mode, completed
-         FROM sessions
-        WHERE workspace_id = ? AND mode = 'focus' AND completed = 1`
-    )
-    .bind(workspaceId)
-    .all();
-
-  const rows = results.map((r) => ({
-    mode: r.mode,
-    seconds: r.seconds,
-    category: r.category,
-    localDate: r.localDate,
-    completed: !!r.completed,
-  }));
-  return computeAnalytics(rows, today, opts);
+async function analytics(env, workspaceId, today, opts = {}) {
+  const rows = await notion.readSessions(env, workspaceId, { focusOnly: true });
+  return computeAnalytics(rows, today, { ...opts, timer: await getTimer(env.DB, workspaceId) });
 }
 
 module.exports = { analytics };
