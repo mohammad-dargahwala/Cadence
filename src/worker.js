@@ -13,6 +13,7 @@ const { analytics } = require('./analytics');
 const auth = require('./auth');
 const { handleArtwork } = require('./artwork');
 const timerStore = require('./timer');
+const notion = require('./notion-sessions');
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -76,7 +77,7 @@ async function handleState(env, workspaceId, url) {
   return json({
     workspaceId,
     serverTime: Date.now(),
-    sessions: await store.getSessions(env.DB, workspaceId, since),
+    sessions: await notion.readSessions(env, workspaceId, { since }),
     tasks: await store.getTasks(env.DB, workspaceId),
     settings: settings ? settings.payload : null,
     settingsUpdatedAt: settings ? settings.updatedAt : 0,
@@ -85,7 +86,7 @@ async function handleState(env, workspaceId, url) {
 
 /** Append-only session push. Idempotent: replaying the same client-generated
  *  ids is a no-op, so an unreliable network can retry without double-counting. */
-async function handleSessions(request, env, workspaceId) {
+async function handleSessions(request, env, workspaceId, ctx) {
   const body = await readJson(request);
   const raw = Array.isArray(body.sessions) ? body.sessions : [];
   if (raw.length > 500) return json({ error: 'too_many_sessions' }, 413);
@@ -113,6 +114,7 @@ async function handleSessions(request, env, workspaceId) {
   }
 
   const written = await store.insertSessions(env.DB, workspaceId, clean);
+  if (written && notion.configured(env)) ctx.waitUntil(exportHistory(env, workspaceId));
   return json({ accepted: clean.length, written, rejected: raw.length - clean.length });
 }
 
@@ -140,10 +142,10 @@ async function handleSettings(request, env, workspaceId) {
 async function handleAnalytics(env, workspaceId, url) {
   const today = url.searchParams.get('today') || '';
   if (!DATE_RE.test(today)) return json({ error: 'bad_today' }, 400);
-  return json(await analytics(env.DB, workspaceId, today, { goal: url.searchParams.get('goal') }));
+  return json(await analytics(env, workspaceId, today, { goal: url.searchParams.get('goal') }));
 }
 
-async function handleTimer(request, env, workspaceId) {
+async function handleTimer(request, env, workspaceId, ctx) {
   if (request.method === 'GET') return json({ timer: await timerStore.getTimer(env.DB, workspaceId), serverTime: Date.now() });
   const body = await readJson(request);
   const timer = timerStore.cleanTimer(body.timer);
@@ -155,6 +157,7 @@ async function handleTimer(request, env, workspaceId) {
       !Number.isFinite(session.startedAt) || !Number.isFinite(session.endedAt) ||
       !DATE_RE.test(session.localDate || '') || session.id === timer.id)) return json({ error: 'bad_session' }, 400);
   const result = await timerStore.putTimer(env.DB, workspaceId, timer, body.baseChangeId, session);
+  if (session && result.accepted && notion.configured(env)) ctx.waitUntil(exportHistory(env, workspaceId));
   return json({ ...result, serverTime: Date.now() }, result.accepted ? 200 : 409);
 }
 
@@ -164,8 +167,20 @@ async function handleTimer(request, env, workspaceId) {
 
 const WORKSPACE_ROUTE = /^\/api\/workspaces\/([^/]+)\/(state|sessions|tasks|settings|analytics|timer)$/;
 
+async function exportHistory(env, workspaceId) {
+  try {
+    await notion.exportPending(env, workspaceId);
+  } catch (error) {
+    console.error('[notion sessions]', error.message);
+  }
+}
+
 export default {
-  async fetch(request, env) {
+  async scheduled(_event, env, ctx) {
+    ctx.waitUntil(exportHistory(env));
+  },
+
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const { pathname } = url;
     const method = request.method;
@@ -197,11 +212,11 @@ export default {
         if (!workspace) return json({ error: 'no_such_workspace' }, 404);
 
         if (resource === 'state' && method === 'GET') return handleState(env, workspaceId, url);
-        if (resource === 'sessions' && method === 'POST') return handleSessions(request, env, workspaceId);
+        if (resource === 'sessions' && method === 'POST') return handleSessions(request, env, workspaceId, ctx);
         if (resource === 'tasks' && method === 'PUT') return handleTasks(request, env, workspaceId);
         if (resource === 'settings' && method === 'PUT') return handleSettings(request, env, workspaceId);
         if (resource === 'analytics' && method === 'GET') return handleAnalytics(env, workspaceId, url);
-        if (resource === 'timer' && (method === 'GET' || method === 'PUT')) return handleTimer(request, env, workspaceId);
+        if (resource === 'timer' && (method === 'GET' || method === 'PUT')) return handleTimer(request, env, workspaceId, ctx);
       }
 
       if (pathname.startsWith('/api/')) return json({ error: 'not_found' }, 404);

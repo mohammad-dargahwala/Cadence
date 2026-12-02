@@ -71,6 +71,14 @@ async function getSessions(db, workspaceId, since = 0) {
   return results.map(rowToSession);
 }
 
+async function getFocusSessions(db, workspaceId) {
+  const { results } = await db
+    .prepare("SELECT * FROM sessions WHERE workspace_id = ? AND mode = 'focus'")
+    .bind(workspaceId)
+    .all();
+  return results.map(rowToSession);
+}
+
 const rowToSession = (r) => ({
   id: r.id,
   mode: r.mode,
@@ -200,6 +208,8 @@ module.exports = {
   ensureWorkspace,
   insertSessions,
   getSessions,
+  getFocusSessions,
+  rowToSession,
   putTasks,
   getTasks,
   putSettings,

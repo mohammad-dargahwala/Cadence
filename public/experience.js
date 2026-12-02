@@ -10,21 +10,66 @@
   let wanted = true, lastAllowed = false, receivedTimer = false, queue = Promise.resolve(), retryAt = 0, refreshing;
   const get = (key, fallback) => { try { return JSON.parse(sessionStorage.getItem(key)) || fallback; } catch { return fallback; } };
   const put = (key, value) => { try { value === null ? sessionStorage.removeItem(key) : sessionStorage.setItem(key, JSON.stringify(value)); } catch {} };
+  const spotifyOrigin = 'https://xpui.app.spotify.com';
+  const inSpicetify = window.parent && window.parent !== window &&
+    new URLSearchParams(location.search).get('spicetify') === '1' &&
+    location.ancestorOrigins?.[0] === spotifyOrigin;
+  const playbackChannel = 'cadence-spicetify-v1';
+  const spotifyRequests = new Map();
+  let spotifyRequestId = 0;
+  let nativeMusicMode = 'full';
+  if (inSpicetify) {
+    try { nativeMusicMode = localStorage.getItem('cadence.spicetify.musicMode') || 'full'; } catch {}
+    window.addEventListener('message', ({ origin, source, data }) => {
+      if (origin !== spotifyOrigin || source !== window.parent || data?.channel !== playbackChannel) return;
+      const request = spotifyRequests.get(data.id);
+      if (!request) return;
+      spotifyRequests.delete(data.id);
+      clearTimeout(request.timeout);
+      if (data.error) request.reject(Error(data.error));
+      else request.resolve(data.state);
+    });
+  }
+  function postSpotify(action, value, id = ++spotifyRequestId) {
+    window.parent.postMessage({ channel: playbackChannel, action, value, id }, spotifyOrigin);
+  }
+  function requestSpotify(action, value) {
+    return new Promise((resolve, reject) => {
+      const id = ++spotifyRequestId;
+      const timeout = setTimeout(() => {
+        spotifyRequests.delete(id);
+        reject(Error('Spotify could not be reached. Reopen Cadence in Spotify.'));
+      }, 4000);
+      spotifyRequests.set(id, { resolve, reject, timeout });
+      postSpotify(action, value, id);
+    });
+  }
   const BRIDGE='http://127.0.0.1:17842';
   let desktop=get('cadence.desktop.pair',null), desktopReady=false, heartbeatId, desktopControls={};
   let focusPlayback={deadline:0,playing:false};
   function rememberPlayback(value){playing=!!value;if(timer.mode==='focus' && timer.running && timer.deadline>Date.now())focusPlayback={deadline:timer.deadline,playing};}
-  const connected=()=>prefs.musicSource==='desktop'?desktopReady:!!token;
+  const connected=()=>inSpicetify || (prefs.musicSource==='desktop'?desktopReady:!!token);
   const allowed = () => timer.signedIn && timer.running && timer.mode === 'focus' && !timer.alarm && timer.remaining > 0 && (!timer.deadline || Date.now() < timer.deadline) && prefs.musicMode !== 'off';
   const active = () => connected() && timer.signedIn && prefs.musicMode !== 'off';
   const updateMessage = text => { message = text; document.querySelectorAll('.music-status').forEach(el => { el.textContent = text; }); };
-  function save(patch) { store.saveSettings({ experience: { ...prefs, ...patch } }); }
+  function save(patch) {
+    if (inSpicetify && Object.hasOwn(patch, 'musicMode')) {
+      nativeMusicMode = patch.musicMode;
+      try { localStorage.setItem('cadence.spicetify.musicMode', nativeMusicMode); } catch {}
+      apply(store.getState());
+      return;
+    }
+    const settings = inSpicetify ? {...defaults, ...store.getState().settings.experience} : prefs;
+    store.saveSettings({ experience: { ...settings, ...patch } });
+  }
   function apply(st) {
     const wasEnabled=prefs.musicMode!=='off', previousSource=prefs.musicSource;
     prefs = {...defaults, ...(st.settings.experience || {})};
+    if (inSpicetify) prefs = {...prefs, musicMode:nativeMusicMode, musicSource:'spicetify'};
     if(wasEnabled && (prefs.musicMode==='off' || previousSource!==prefs.musicSource)) {
       if(previousSource==='desktop' && desktopReady) bridge('/timer',{allowed:false,deadline:0}).catch(()=>{});
       if(previousSource==='web' && token) fetch('https://api.spotify.com/v1/me/player/pause',{method:'PUT',headers:{Authorization:'Bearer '+token.access_token},keepalive:true}).catch(()=>{});
+      if (previousSource==='spicetify') postSpotify('release');
       playing=false;
       focusPlayback={deadline:0,playing:false};
     }
@@ -33,6 +78,7 @@
     root.dataset.motion = String(prefs.motion && (!prefs.followSystemMotion || !reduced.matches));
     root.dataset.flowSpeed = String(Math.max(.35,Math.min(2,Number(prefs.flowSpeed)||1)));
     if (account !== st.workspaceId) {
+      if (inSpicetify && account) postSpotify('release');
       if(desktopReady) bridge('/disconnect',{}).catch(()=>{});
       desktopReady=false;
       if (token && playing) fetch('https://api.spotify.com/v1/me/player/pause',{method:'PUT',headers:{Authorization:'Bearer '+token.access_token},keepalive:true}).catch(()=>{});
@@ -61,6 +107,12 @@
     return refreshing;
   }
   async function api(path, method='GET', guard) {
+    if (inSpicetify) {
+      if (guard && !guard()) return null;
+      if (method==='GET') return requestSpotify('status');
+      const action = path.startsWith('/seek') ? new URLSearchParams(path.split('?')[1]).get('direction') : path.slice(1);
+      return requestSpotify(action, action==='play' ? timer.deadline : undefined);
+    }
     if(prefs.musicSource==='desktop') return desktopAPI(path,method,guard);
     if (Date.now() < retryAt) throw Error('Spotify is busy. Playback controls will retry shortly.');
     const owner = account, auth = await accessToken();
@@ -84,9 +136,10 @@
     lastAllowed = yes;
     if (!active()) return;
     if (!yes) {
-      if(prefs.musicSource==='desktop' && !previouslyAllowed) return;
+      if((inSpicetify || prefs.musicSource==='desktop') && !previouslyAllowed) return;
       // Pause immediately, even if a preceding resume request is still pending.
-      api('/pause','PUT').then(()=>{rememberPlayback(false);renderPlayer();updateMessage('Music paused · focus periods only.');}).catch(e=>updateMessage(e.message));
+      const pause = inSpicetify ? requestSpotify('release') : api('/pause','PUT');
+      pause.then(()=>{rememberPlayback(false);renderPlayer();updateMessage('Music paused · focus periods only.');}).catch(e=>updateMessage(e.message));
       return;
     }
     enqueue(async () => {
@@ -95,7 +148,10 @@
       await api(play ? '/play' : '/pause','PUT',()=>active() && (play ? allowed() && wanted : !allowed() || !wanted));
       rememberPlayback(play && allowed());
       // A focus interval may have ended while a resume request was in flight.
-      if (play && !allowed()) { await api('/pause','PUT'); playing=false; }
+      if (play && !allowed()) {
+        await (inSpicetify ? requestSpotify('release') : api('/pause','PUT'));
+        playing=false;
+      }
       updateMessage(allowed() ? (wanted ? 'Music follows your focus timer.' : 'Music paused for this focus block.') : 'Music paused · focus periods only.');
       renderPlayer();
     });
@@ -110,8 +166,8 @@
       const data = await api('');
       if (owner !== account || !active() || generation!==pollGeneration) return;
       track = data && data.item || null; rememberPlayback(data && data.is_playing);
-      if (playing && !allowed() && prefs.musicSource!=='desktop') reconcile(true);
-      if (playing && !allowed() && prefs.musicSource==='desktop') updateMessage('Timer idle · desktop playback is under your control.');
+      if (playing && !allowed() && prefs.musicSource==='web') reconcile(true);
+      if (playing && !allowed() && prefs.musicSource!=='web') updateMessage('Timer idle · Spotify playback is under your control.');
       if (!track) updateMessage('Open Spotify and select a song on the device you want to use.');
       renderPlayer();
     } catch(e) { if(generation===pollGeneration)updateMessage(e.message); }
@@ -327,6 +383,10 @@
     player.querySelectorAll('button').forEach(b=>{
       const action=b.dataset.action;
       if(action==='like'){
+        if (inSpicetify) {
+          b.hidden=false; b.disabled=!track?.id?.startsWith('spotify:track:') || likeBusy;
+          return;
+        }
         b.hidden=prefs.musicSource!=='desktop';b.disabled=!desktopReady||!track||!track.id||desktopControls.like!==true||likeBusy;
         b.title=desktopControls.like===true?'Like / unlike song · brings Spotify to the front':'Update the desktop helper to enable Like / Unlike';return;
       }
@@ -338,6 +398,17 @@
   function control(action) {
     if(!connected()) return;
     if(action==='like'){
+      if (inSpicetify) {
+        if (!active() || !track?.id?.startsWith('spotify:track:') || likeBusy) return;
+        const expected = track.id, owner = account;
+        likeBusy=true;renderPlayer();
+        enqueue(async () => {
+          if (!active() || owner!==account) return;
+          await requestSpotify('like', expected);
+          await poll();
+        }).finally(()=>{likeBusy=false;renderPlayer();});
+        return;
+      }
       if(prefs.musicSource!=='desktop'||!track||!track.id||desktopControls.like!==true||likeBusy)return;
       const expected=track.id,owner=account;likeBusy=true;renderPlayer();
       enqueue(async()=>{
@@ -352,12 +423,12 @@
         wanted=!playing;
         await api(wanted?'/play':'/pause','PUT',()=>active() && (!wanted || allowed()));
         rememberPlayback(wanted && allowed());
-        if(wanted && !allowed()) await api('/pause','PUT');
+        if(wanted && !allowed()) await (inSpicetify ? requestSpotify('release') : api('/pause','PUT'));
       } else if(action==='next'||action==='previous') {
         await api('/'+action,'POST',active);
         if(!allowed()) await api('/pause','PUT');
       } else {
-        if(prefs.musicSource==='desktop'){await api('/seek?direction='+action,'PUT',active);renderPlayer();await poll();return;}
+        if(inSpicetify || prefs.musicSource==='desktop'){await api('/seek?direction='+action,'PUT',active);renderPlayer();await poll();return;}
         const state=await api('');
         if(state && state.item) await api('/seek?position_ms='+Math.max(0,Math.min(state.item.duration_ms-1,state.progress_ms+(action==='back'?-15000:15000))),'PUT',active);
       }
@@ -370,7 +441,7 @@
       const musicCard=this.querySelectorAll('.ex-card')[1];
       const sourceLabel=document.createElement('label');sourceLabel.className='ex-row';
       sourceLabel.innerHTML='<span>Connect through</span><select data-pref="musicSource"><option value="desktop">Windows desktop · Free</option><option value="web">Spotify Web API · Premium</option></select>';
-      musicCard.insertBefore(sourceLabel,musicCard.querySelector('.ex-row'));
+      if (!inSpicetify) musicCard.insertBefore(sourceLabel,musicCard.querySelector('.ex-row'));
       const desktopSetup=document.createElement('div');desktopSetup.className='desktop-setup ex-setup';
       desktopSetup.innerHTML='<h3 style="font-size:13px;margin:0 0 8px">Desktop connection · no Premium needed</h3><p>Use Spotify on this Windows PC. Download and unzip the helper, then double-click Start-Cadence-Desktop.cmd. The launcher waits until the helper is ready before opening its pairing page. Keep it running while you use Cadence.</p><a class="ex-button" href="/desktop/Cadence-Desktop.zip" download>Download desktop helper</a><ol><li>Extract every file and run Start-Cadence-Desktop.cmd. Wait for its ready page, or read the startup error shown by the launcher.</li><li>Choose Check helper below, then open the pairing page, choose Show pairing code, and copy it.</li><li>Paste it below and connect. Allow local-network access if your browser asks.</li><li>Choose a song in Spotify, then start a focus interval.</li></ol><p class="desktop-health" role="status">The helper must be running on this computer before its local page can open.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="ex-button check-desktop">Check helper</button><a class="ex-button open-desktop" href="http://127.0.0.1:17842/" target="_blank" rel="noopener" hidden>Open pairing page</a></div><label>Pairing code<input type="text" class="desktop-key" placeholder="Code from the desktop helper" autocomplete="off" spellcheck="false"></label><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ex-button primary connect-desktop">Connect desktop</button></div><p style="margin-top:12px">Only Spotify is controlled. If the tab closes or loses contact, the helper pauses music on tab close or within 90 seconds of losing contact. Spotify’s ad and playback restrictions still apply; unavailable controls stay disabled.</p>';
       musicCard.insertBefore(desktopSetup,musicCard.querySelector('details'));
@@ -413,8 +484,8 @@
     }
     sync() {
       this.querySelectorAll('[data-pref]').forEach(el=>{ if(el.type==='checkbox') el.checked=!!prefs[el.dataset.pref]; else el.value=prefs[el.dataset.pref]; });
-      const status=this.querySelector('.music-status'); if(status) status.textContent=message || (connected()?'Connected · focus periods only.':'Connect your account below to enable playback.');
-      const native=this.querySelector('.desktop-setup'),web=this.querySelector('.web-setup');if(native)native.hidden=prefs.musicSource!=='desktop';if(web)web.hidden=prefs.musicSource==='desktop';
+      const status=this.querySelector('.music-status'); if(status) status.textContent=message || (inSpicetify?'Connected to this Spotify app.':(connected()?'Connected · focus periods only.':'Connect your account below to enable playback.'));
+      const native=this.querySelector('.desktop-setup'),web=this.querySelector('.web-setup');if(native)native.hidden=prefs.musicSource!=='desktop';if(web)web.hidden=prefs.musicSource!=='web';
       const b=this.querySelector('.disconnect'); if(b) b.disabled=!connected();
     }
   }
@@ -452,17 +523,19 @@
   reduced.addEventListener('change',()=>apply(store.getState()));
   document.addEventListener('visibilitychange',()=>{if(desktopReady)heartbeat();if(!document.hidden){lastScene='';poll();reconcile(true);}});
   window.addEventListener('online',()=>{poll();reconcile(true);});
-  window.addEventListener('pagehide',()=>{ if(desktopReady && desktop) fetch(BRIDGE+'/timer',{method:'POST',headers:{'Content-Type':'application/json','X-Cadence-Key':desktop.key,'X-Cadence-Client':desktop.clientId},body:JSON.stringify({allowed:false,deadline:0}),keepalive:true}).catch(()=>{}); if(token && playing) { fetch('https://api.spotify.com/v1/me/player/pause',{method:'PUT',headers:{Authorization:'Bearer '+token.access_token},keepalive:true}).catch(()=>{}); } });
+  window.addEventListener('pagehide',()=>{ if(inSpicetify) { postSpotify('release'); return; } if(desktopReady && desktop) fetch(BRIDGE+'/timer',{method:'POST',headers:{'Content-Type':'application/json','X-Cadence-Key':desktop.key,'X-Cadence-Client':desktop.clientId},body:JSON.stringify({allowed:false,deadline:0}),keepalive:true}).catch(()=>{}); if(token && playing) { fetch('https://api.spotify.com/v1/me/player/pause',{method:'PUT',headers:{Authorization:'Bearer '+token.access_token},keepalive:true}).catch(()=>{}); } });
   window.CadenceExperience={
     musicWasPlaying:()=>active() && (playing || (timer.mode==='focus' && timer.running && focusPlayback.deadline===timer.deadline && focusPlayback.playing)),
     checkDesktopHelper,
     timer(next) {
       const wasFocus=timer.mode==='focus' && timer.running;
+      const previousDeadline=timer.deadline;
       timer=next;
       schedulePoll();
       if(!wasFocus && next.mode==='focus' && next.running) wanted=true;
       clearTimeout(deadlineId);
       if(next.running && next.mode==='focus' && next.deadline) deadlineId=setTimeout(()=>reconcile(true),Math.max(0,next.deadline-Date.now()));
+      if (inSpicetify && lastAllowed && allowed() && next.deadline !== previousDeadline) postSpotify('deadline', next.deadline);
       if(desktopReady && prefs.musicSource==='desktop') heartbeat();
       reconcile(!receivedTimer);receivedTimer=true;renderPlayer();
     },
