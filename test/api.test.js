@@ -157,7 +157,9 @@ test('the sign-in pages and the icon are public', async () => {
   assert.ok(html.includes('action="/login"') && html.includes('type="password"'));
   assert.strictEqual(loginPage.headers.get('cache-control'), 'no-store');
   assert.strictEqual((await raw('/register')).status, 200);
-  assert.strictEqual((await raw('/favicon.svg')).status, 200);
+  const icon = await raw('/favicon.svg');
+  assert.strictEqual(icon.status, 200);
+  assert.strictEqual(icon.headers.get('content-type'), 'image/svg+xml');
 });
 
 test('a forged cookie is refused', async () => {

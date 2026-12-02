@@ -331,7 +331,13 @@ async function route(request, env, url, ctx) {
   if (PUBLIC_ROUTES.has(pathname)) {
     if (pathname === '/api/health') return json({ ok: true, at: Date.now() });
     if (pathname === '/favicon.ico') return new Response(null, { status: 204 });
-    return env.ASSETS.fetch(request);
+    // Production's asset store has handed this back as application/octet-stream, which
+    // browsers will not render as an icon, so the type is set here rather than trusted.
+    const icon = await env.ASSETS.fetch(request);
+    if (!icon.ok) return icon;
+    const headers = new Headers(icon.headers);
+    headers.set('content-type', 'image/svg+xml');
+    return new Response(icon.body, { status: icon.status, headers });
   }
 
   const user = await auth.currentUser(request, env.DB).catch((err) => {
