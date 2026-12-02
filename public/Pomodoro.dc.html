@@ -52,49 +52,12 @@ a:hover{color:var(--accent2)}
 
  <div class="app-shell" style="position:relative;max-width:1120px;margin:0 auto;padding:0 32px 72px">
 
-    <sc-if value="{{ signedOut }}" hint-placeholder-val="{{ false }}">
-      <section class="c-view" style="display:flex;flex-direction:column;align-items:center;gap:26px;padding:96px 0 0">
-        <div style="display:flex;align-items:center;gap:12px">
-          <div class="c-logo" aria-hidden="true"></div>
-          <div style="display:flex;flex-direction:column;gap:2px">
-            <span style="font:600 15px/1 'Instrument Sans',sans-serif;letter-spacing:-.015em">Cadence</span>
-            <span style="font:400 10px/1 'IBM Plex Mono',monospace;color:var(--fg3);letter-spacing:.14em">POMODORO</span>
-          </div>
-        </div>
-
-        <div class="c-card" style="display:flex;flex-direction:column;gap:20px;width:360px;padding:26px;background:var(--card);border:1px solid var(--card-b);border-radius:18px;backdrop-filter:blur(20px)">
-          <div style="display:flex;flex-direction:column;gap:6px">
-            <span class="c-h" style="font:600 14px 'Instrument Sans',sans-serif;color:var(--fg)">{{ authTitle }}</span>
-            <span style="font:400 12.5px/1.6 'Instrument Sans',sans-serif;color:var(--fg2)">{{ authBlurb }}</span>
-          </div>
-
-          <div style="display:flex;flex-direction:column;gap:9px">
-            <span class="c-label" style="font:400 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:var(--fg3)">NAME</span>
-            <input class="c-input" value="{{ authName }}" onChange="{{ onAuthName }}" onKeyDown="{{ onAuthKey }}" placeholder="What should we call you?" style="height:44px;padding:0 16px;background:var(--pill);border:1px solid var(--card-b);border-radius:13px;color:var(--fg);font:400 13.5px 'Instrument Sans',sans-serif;outline:none" style-focus="border-color:var(--accent)">
-          </div>
-
-          <div style="display:flex;flex-direction:column;gap:9px">
-            <span class="c-label" style="font:400 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:var(--fg3)">PIN</span>
-            <input class="c-input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" value="{{ authPass }}" onChange="{{ onAuthPass }}" onKeyDown="{{ onAuthKey }}" placeholder="4–8 digit PIN" style="height:44px;padding:0 16px;background:var(--pill);border:1px solid var(--card-b);border-radius:13px;color:var(--fg);font:400 13.5px 'Instrument Sans',sans-serif;outline:none" style-focus="border-color:var(--accent)">
-          </div>
-
-          <sc-if value="{{ hasAuthError }}" hint-placeholder-val="{{ false }}">
-            <div style="display:flex;align-items:center;gap:10px;padding:11px 14px;border:1px solid var(--card-b);border-radius:13px;background:var(--pill)">
-              <span style="width:7px;height:7px;flex:none;border-radius:999px;background:var(--accent2)"></span>
-              <span style="font:400 12px/1.5 'Instrument Sans',sans-serif;color:var(--fg2)">{{ authError }}</span>
-            </div>
-          </sc-if>
-
-          <button class="c-btn-primary" data-magnet="1" onClick="{{ submitAuth }}" disabled="{{ authBusy }}" style="height:44px;border:0;border-radius:13px;background:var(--accent);color:var(--btn-fg);font:600 13px 'Instrument Sans',sans-serif;opacity:{{ authOpacity }};transition:transform .22s cubic-bezier(.34,1.56,.64,1),opacity .25s" style-active="transform:scale(.97)">{{ authSubmitLabel }}</button>
-
-          <div style="display:flex;align-items:center;justify-content:center;gap:7px">
-            <span style="font:400 12px 'Instrument Sans',sans-serif;color:var(--fg3)">{{ authSwitchPrompt }}</span>
-            <button data-magnet="1" onClick="{{ toggleAuthMode }}" style="padding:0;border:0;background:transparent;color:var(--accent);font:500 12px 'Instrument Sans',sans-serif" style-hover="color:var(--accent2)">{{ authSwitchLabel }}</button>
-          </div>
-        </div>
-
-        <span style="font:400 11.5px/1.6 'Instrument Sans',sans-serif;color:var(--fg3);max-width:360px;text-align:center">Sign in with the same name and PIN on another device to pick up the same focus history.</span>
-      </section>
+    <sc-if value="{{ sessionExpired }}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:18px auto 0;max-width:560px;padding:11px 16px;border:1px solid var(--card-b);border-radius:13px;background:var(--card);backdrop-filter:blur(20px)">
+        <span style="width:7px;height:7px;flex:none;border-radius:999px;background:var(--accent2)"></span>
+        <span style="font:400 12.5px/1.5 'Instrument Sans',sans-serif;color:var(--fg2)">Your session ended. New work is kept on this device until you sign in again.</span>
+        <a href="/login" style="font:600 12.5px 'Instrument Sans',sans-serif;color:var(--accent);text-decoration:none">Sign in</a>
+      </div>
     </sc-if>
 
     <sc-if value="{{ signedIn }}" hint-placeholder-val="{{ true }}">
@@ -459,10 +422,11 @@ class Component extends DCLogic {
     alarmActive: false, alarmSounding:false, alarmLeft:0, alarmChimesLeft:0, alarmTitle: '', alarmMsg: '',
     themeMenuOpen: false, helpOpen: false, newTask: '', toasts: [],
     tasks: [], analytics: null,
-    /* Sign-in screen. `user` null means signed out, which is what gates the
-     * whole app; the rest is just the form. */
-    user: null, authMode: 'login', authName: '', authPass: '',
-    authError: null, authBusy: false
+    /* The Worker only serves this page to a signed-in account (see /login),
+     * so `user` is set from the start; sessionExpired flags a session that
+     * ended while the page was open. */
+    user: (window.CADENCE_ACCOUNT && window.CADENCE_ACCOUNT.name) || null,
+    sessionExpired: false
   };
 
   tabDefs = [ ['timer','Timer'], ['stats','Analytics'], ['tasks','Tasks'], ['settings','Settings'] ];
@@ -620,15 +584,8 @@ class Component extends DCLogic {
       tasks: (st.tasks || []).filter(t => !t.deleted),
       analytics: st.analytics || null,
       user: st.user || null,
-      authBusy: !!st.authBusy
+      sessionExpired: !!st.sessionExpired
     };
-
-    /* Only ever *raise* an error from the store. Client-side validation writes
-     * the same field, and the store emits on its own schedule (sync ticks,
-     * cross-tab messages) — copying a null back over would blank the message
-     * the person is still reading. Clearing is done deliberately, on submit,
-     * on a mode switch and on success. */
-    if (st.authError) patch.authError = st.authError;
 
     if (cfg.durations && !this.dragging) {
       patch.durations = cfg.durations;
@@ -1167,45 +1124,16 @@ class Component extends DCLogic {
     this.setState({[key]:value},()=>this.persistSettings());
   };
 
-  /* ---------- sign in ---------- */
+  /* ---------- sign out ---------- */
 
-  onAuthName = (e) => this.setState({ authName: e.target.value });
-  onAuthPass = (e) => this.setState({ authPass: e.target.value.replace(/\D/g, '').slice(0, 8) });
-  onAuthKey = (e) => { if (e.key === 'Enter') this.submitAuth(); };
-
-  toggleAuthMode = () => {
-    this.setState(s => ({ authMode: s.authMode === 'login' ? 'register' : 'login', authError: null }));
-    this.pop(600, .05, 'sine', .035);
-  };
-
-  submitAuth = () => {
-    if (this.state.authBusy || !this.store) return;
-    const name = this.state.authName.trim();
-    const pass = this.state.authPass;
-    const creating = this.state.authMode === 'register';
-    this.setState({ authError: null });
-    // Catch the two obvious cases here so an empty form never costs a round
-    // trip; the server validates the same bounds regardless.
-    if (!name) return this.setState({ authError: 'Enter a name.' });
-    if (!/^\d{4,8}$/.test(pass)) return this.setState({ authError: 'PIN must be 4–8 digits.' });
-
-    (creating ? this.store.register(name, pass) : this.store.login(name, pass)).then(ok => {
-      if (!ok) { this.pop(220, .09, 'square', .035); return; }
-      // Never leave the PIN sitting in component state after it lands.
-      this.setState({ authName: '', authPass: '', view: 'timer' });
-      this.pop(660, .09, 'sine', .05);
-      this.toast(creating ? 'Account created' : 'Signed in', name);
-    });
-  };
-
+  /* Signing in happens on the Worker's /login page before this page loads.
+   * Signing out stops sound and music here, then posts to /logout. */
   signOut = () => {
     if (!this.store) return;
     this.stopAlarm();
     this.setRunning(false);
-    this.store.logout();
-    this.setState({ view: 'timer', authMode: 'login', authName: '', authPass: '', authError: null });
     this.pop(300, .1, 'sine', .045);
-    this.toast('Signed out', 'Your history is safe — sign back in any time');
+    this.store.logout();
   };
 
   /* ---------- tasks ---------- */
@@ -1282,29 +1210,13 @@ class Component extends DCLogic {
       return palette[i] + ' ' + start + '% ' + acc + '%';
     });
 
-    const creating = s.authMode === 'register';
-
     return {
       ambient: this.props.ambientMotion !== false,
 
       signedIn: !!s.user,
-      signedOut: !s.user,
       userName: s.user || '',
-      authName: s.authName,
-      authPass: s.authPass,
-      authTitle: creating ? 'Create an account' : 'Welcome back',
-      authBlurb: creating
-        ? 'Pick a name and a PIN. That pair is the only key to your focus history.'
-        : 'Sign in to pick up your tasks, settings and focus history.',
-      authSubmitLabel: s.authBusy ? 'One moment…' : (creating ? 'Create account' : 'Sign in'),
-      authSwitchPrompt: creating ? 'Already have an account?' : 'No account yet?',
-      authSwitchLabel: creating ? 'Sign in' : 'Create one',
-      authError: s.authError || '',
-      hasAuthError: !!s.authError,
-      authBusy: s.authBusy,
-      authOpacity: s.authBusy ? .6 : 1,
-      onAuthName: this.onAuthName, onAuthPass: this.onAuthPass, onAuthKey: this.onAuthKey,
-      submitAuth: this.submitAuth, toggleAuthMode: this.toggleAuthMode, signOut: this.signOut,
+      sessionExpired: !!s.sessionExpired,
+      signOut: this.signOut,
 
       view: s.view,
       isTimer: s.view === 'timer', isStats: s.view === 'stats', isTasks: s.view === 'tasks', isSettings: s.view === 'settings',

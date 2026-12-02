@@ -70,7 +70,16 @@ Both routes offer Off, Hide (controls only), Minimalist, Full, or album-cover-on
 
 ## Accounts and saving
 
-Choose a name and a 4–8 digit PIN when you register. The same login on another device brings back your tasks, settings, and saved sessions.
+Every page needs you to sign in. Only the sign-in pages, the icon and `/api/health` are public. Create an account at `/register` with a name and a password of at least 8 characters. Signing in with the same name and password on another device brings back your tasks, settings and saved sessions.
+
+Sign-in works the same way as on the APUSH site ([`src/auth.js`](src/auth.js) has the details):
+
+- **Password check.** Salted PBKDF2-SHA256 (100,000 rounds) with a constant-time comparison. An unknown name takes as long to reject as a wrong password.
+- **Session cookie.** A 256-bit `__Host-` cookie that is `Secure`, `HttpOnly` and `SameSite=Strict`. D1 stores only the SHA-256 of each token.
+- **Session length.** Sessions last 12 hours and end on sign-out. If a session ends while Cadence is open, new work stays on that device and a banner links back to sign-in.
+- **Lockout.** 5 failed attempts per IP address in 15 minutes, or 30 for one account in an hour, pause sign-in. Each IP address can create 10 accounts an hour.
+- **Request checks.** Sign-in, sign-out, registration and API writes must come from this site, checked with the Origin and Sec-Fetch-Site headers. An account can only reach its own workspace.
+- **Accounts with a PIN.** Accounts made before passwords existed sign in once with their PIN as the password. They then have to choose a password, which replaces the PIN and signs out their other devices.
 
 The countdown itself stays in the browser where you started it. Starting a timer on your phone won't start one on your laptop. A saved deadline lets the same browser recover the remaining time after a reload.
 
@@ -88,9 +97,9 @@ npm run db:migrate:local
 npm run dev
 ```
 
-Open the URL printed by Wrangler, normally `http://localhost:8787`. This uses a local D1 database with its own accounts.
+Open the URL printed by Wrangler, normally `http://localhost:8787`, and create an account. This uses a local D1 database with its own accounts.
 
-`npm test` runs analytics, art scene rendering, timer/appearance regressions, mocked Spotify playback checks, and local Worker API tests. Spotify checks use a fake clock and mocked transport, not a live Spotify account. The Python browser checks in `test/browser.test.py` need Playwright and a Chrome executable and are not part of that command.
+`npm test` runs analytics, art scene rendering, timer/appearance regressions, mocked Spotify playback checks, and local Worker API tests. Spotify checks use a fake clock and mocked transport, not a live Spotify account. The API tests use a fresh local database for each run. The Python browser checks in `test/browser.test.py` need Python Playwright (set `CADENCE_CHROME` to use a specific Chrome) and are not part of that command.
 
 ## Hosting a copy
 
@@ -103,11 +112,13 @@ npm run db:migrate:remote
 npm run deploy
 ```
 
-The frontend is in `public/Pomodoro.dc.html`. `public/sync.js` handles saving, `public/analytics-core.js` calculates the statistics, and `src/` contains the API, D1 queries, and login code. React 18 is served locally; fonts come from Google Fonts.
+Apply the migrations before deploying this version: `0002_password_sessions.sql` adds the password, session and lockout tables.
+
+The frontend is in `public/Pomodoro.dc.html`. `public/sync.js` handles saving, `public/analytics-core.js` calculates the statistics, and `src/` contains the API, D1 queries, sign-in code (`auth.js`) and sign-in pages (`pages.js`). React 18 is served locally; fonts come from Google Fonts.
 
 ## Current limitations
 
-The PIN is hashed with salted SHA-256. After login, the workspace ID acts as the API credential: anyone who has it can read and change that workspace. There is no login rate limit, account recovery, or server-side revocation on logout. Avoid storing sensitive information in this account model.
+There is no password reset or account recovery yet, and no way to change a password once it is set. Because the cookie is `SameSite=Strict`, opening Cadence from a link on another site shows the sign-in page even while you are signed in.
 
 The state API returns up to 5,000 sessions without pagination. Server analytics query focus history separately, so browser totals can differ when older sessions are missing from its cache.
 

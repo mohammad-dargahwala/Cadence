@@ -4,25 +4,26 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from playwright.sync_api import sync_playwright
 
 # Resolve the project from this file rather than a hardcoded home directory, so
 # the suite runs from a clone anywhere. CADENCE_CHROME overrides the browser.
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CHROME = os.environ.get(
-    "CADENCE_CHROME",
-    "/home/claude/.cache/puppeteer/chrome/linux-131.0.6778.204/chrome-linux64/chrome",
-)
+CHROME = os.environ.get("CADENCE_CHROME")  # unset: Playwright's own Chromium
 PORT = 3999
 BASE = f"http://127.0.0.1:{PORT}"
 
-# The account under test. A login now replaces the old ?w= share link as the
-# way a second device reaches the same workspace.
+# The account under test. Signing in happens on the Worker's /login and
+# /register pages, before the app itself is served.
 USER = "Testerly"
-PASS = "774411"  # 4-8 digit PIN
-NAME_FIELD = "input[placeholder='What should we call you?']"
-PASS_FIELD = "input[placeholder='4–8 digit PIN']"
+PASS = "correct horse battery"
+NAME_FIELD = "input[name='name']"
+PASS_FIELD = "input[name='password']"
+CONFIRM_FIELD = "input[name='confirm']"
+# A fresh local database per run, so accounts and lockouts never carry over.
+PERSIST = tempfile.mkdtemp(prefix="cadence-browser-")
 
 passed, failed = 0, 0
 
@@ -40,13 +41,13 @@ def check(name, cond, detail=""):
 # Local D1 emulation needs the schema applied before the Worker can serve
 # anything account-shaped; this is idempotent (CREATE TABLE IF NOT EXISTS).
 subprocess.run(
-    ["npx", "wrangler", "d1", "migrations", "apply", "cadence", "--local"],
+    ["npx", "wrangler", "d1", "migrations", "apply", "cadence", "--local", "--persist-to", PERSIST],
     cwd=ROOT,
     check=True,
 )
 
 server = subprocess.Popen(
-    ["npx", "wrangler", "dev", "--port", str(PORT), "--ip", "127.0.0.1"],
+    ["npx", "wrangler", "dev", "--port", str(PORT), "--ip", "127.0.0.1", "--persist-to", PERSIST],
     cwd=ROOT,
     stdout=subprocess.DEVNULL,
     stderr=subprocess.PIPE,
@@ -55,7 +56,7 @@ time.sleep(4)
 
 try:
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(executable_path=CHROME, args=["--no-sandbox"])
+        browser = pw.chromium.launch(executable_path=CHROME, args=["--no-sandbox"]) if CHROME else pw.chromium.launch()
 
         # ---------- session 1: first visit ----------
         ctx = browser.new_context(viewport={"width": 1280, "height": 900})
@@ -68,28 +69,33 @@ try:
         page.wait_for_timeout(1500)
 
         print("\nsign-in gate")
-        check("no unresolved bindings", "{{" not in page.content())
-        check("no runtime placeholder errors", page.locator(".sc-logic-error").count() == 0)
-        check("login screen shown first", "Welcome back" in page.inner_text("body"))
-        check("timer withheld until signed in", "ready when you are" not in page.inner_text("body"))
-        check(
-            "no workspace provisioned while signed out",
-            page.evaluate("() => window.CadenceStore.workspaceId") is None,
-        )
+        check("signed out, the app redirects to /login", page.url.startswith(BASE + "/login"), page.url)
+        check("sign-in form shown", "Welcome back" in page.inner_text("body"))
+        check("timer withheld until signed in", page.locator("#waveCanvas").count() == 0)
 
         # Wrong credentials must not open the app.
         page.fill(NAME_FIELD, USER)
-        page.fill(PASS_FIELD, "0000")
+        page.fill(PASS_FIELD, "not the password")
         page.get_by_role("button", name="Sign in", exact=True).click()
-        page.wait_for_timeout(1200)
-        check("unknown account refused", "No account with that name." in page.inner_text("body"))
+        page.wait_for_load_state("networkidle")
+        check("unknown account refused", "Incorrect name or password." in page.inner_text("body"))
+        check("still on the sign-in page", page.url.startswith(BASE + "/login"), page.url)
 
-        page.get_by_role("button", name="Create one", exact=True).click()
-        page.wait_for_timeout(300)
+        page.get_by_role("link", name="Create one", exact=True).click()
+        page.wait_for_load_state("networkidle")
         page.fill(NAME_FIELD, USER)
         page.fill(PASS_FIELD, PASS)
+        page.fill(CONFIRM_FIELD, PASS)
         page.get_by_role("button", name="Create account", exact=True).click()
+        page.wait_for_load_state("networkidle")
         page.wait_for_timeout(2500)
+        check("lands on the app after registering", page.url == BASE + "/", page.url)
+        check(
+            "session cookie is HttpOnly",
+            page.evaluate("() => document.cookie").find("cadence_session") == -1,
+        )
+        # The refused sign-in above is a deliberate 401; only the app's own errors count from here.
+        errors.clear()
 
         print("\nrender")
         real = [e for e in errors if "403" not in e and "fonts.g" not in e]
@@ -98,10 +104,10 @@ try:
         check("wave canvas present", page.locator("#waveCanvas").count() == 1)
         check("no unresolved bindings", "{{" not in page.content())
         check("no runtime placeholder errors", page.locator(".sc-logic-error").count() == 0)
-        check("seeded task stack matches the design", "Draft Q3 positioning memo" in page.inner_text("body"))
+        check("seeded task stack matches the design", "Rework onboarding wave animation" in page.inner_text("body"))
 
         ws = page.evaluate("() => window.CadenceStore && window.CadenceStore.workspaceId")
-        check("workspace provisioned on registration", bool(ws), str(ws))
+        check("workspace comes from the server session", bool(ws), str(ws))
 
         # ---------- log sessions through the real store ----------
         print("\npersistence")
@@ -143,14 +149,16 @@ try:
         print("\ncross-device")
         ctx2 = browser.new_context(viewport={"width": 1280, "height": 900})
         page2 = ctx2.new_page()
+        page2.goto(BASE + "/living-themes.html", wait_until="networkidle")
+        check("deep links wait for sign-in", "next=%2Fliving-themes.html" in page2.url, page2.url)
         page2.goto(BASE + "/", wait_until="networkidle")
-        page2.wait_for_timeout(1200)
         page2.fill(NAME_FIELD, USER)
         page2.fill(PASS_FIELD, PASS)
         page2.get_by_role("button", name="Sign in", exact=True).click()
+        page2.wait_for_load_state("networkidle")
         page2.wait_for_timeout(2500)
 
-        check("no credential in the address bar", "?" not in page2.url, page2.url)
+        check("no credential in the address bar", page2.url == BASE + "/", page2.url)
         page2.click("text=Analytics")
         page2.wait_for_timeout(800)
         body2 = page2.inner_text("body")
@@ -201,26 +209,33 @@ try:
         page2.wait_for_timeout(600)
         check("account shown in settings", "SIGNED IN AS" in page2.inner_text("body"))
         page2.get_by_role("button", name="Sign out", exact=True).click()
-        page2.wait_for_timeout(1200)
-        check("returns to the login screen", "Welcome back" in page2.inner_text("body"))
-        check("workspace released", page2.evaluate("() => window.CadenceStore.workspaceId") is None)
-        page2.reload(wait_until="networkidle")
-        page2.wait_for_timeout(1500)
-        check("stays signed out across reload", "Welcome back" in page2.inner_text("body"))
+        page2.wait_for_load_state("networkidle")
+        page2.wait_for_timeout(800)
+        check("returns to the sign-in page", page2.url.startswith(BASE + "/login"), page2.url)
+        page2.goto(BASE + "/", wait_until="networkidle")
+        check("stays signed out", page2.url.startswith(BASE + "/login"), page2.url)
 
         # Signing back in on the same device restores everything.
         page2.fill(NAME_FIELD, USER)
         page2.fill(PASS_FIELD, PASS)
         page2.get_by_role("button", name="Sign in", exact=True).click()
+        page2.wait_for_load_state("networkidle")
         page2.wait_for_timeout(2500)
         page2.click("text=Tasks")
         page2.wait_for_timeout(600)
         check("task returns after signing back in", "Ship the backend" in page2.inner_text("body"))
 
-        page2.screenshot(path="/tmp/cadence-timer.png")
+        # A session that ends while the page is open keeps work local and offers sign-in.
+        ctx2.clear_cookies()
+        page2.evaluate("() => window.CadenceStore.forceSync()")
+        page2.wait_for_timeout(1500)
+        check("expired session is flagged", "Your session ended" in page2.inner_text("body"))
+        check("app stays usable", "Ship the backend" in page2.inner_text("body"))
+
+        page2.screenshot(path=os.path.join(PERSIST, "cadence-timer.png"))
         page2.click("text=Analytics")
         page2.wait_for_timeout(900)
-        page2.screenshot(path="/tmp/cadence-analytics.png")
+        page2.screenshot(path=os.path.join(PERSIST, "cadence-analytics.png"))
 
         browser.close()
 finally:

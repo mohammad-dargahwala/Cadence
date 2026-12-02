@@ -21,9 +21,7 @@
   'use strict';
 
   var API = window.CADENCE_API || '';
-  var LS_WORKSPACE = 'cadence.workspace';
   var LS_DEVICE = 'cadence.device';
-  var LS_USER = 'cadence.user';
   var CACHE_PREFIX = 'cadence.cache.';
   var CHANNEL = 'cadence-sync';
 
@@ -59,15 +57,11 @@
    * identity
    * ---------------------------------------------------------------- */
 
-  /* Identity is now an account: a name and a PIN. The server maps that pair
-   * to a workspace id, so signing in on a second device fetches the same
-   * workspace instead of provisioning an empty one — which is exactly what the
-   * old ?w= share link did, minus the part where the credential travelled in a
-   * URL that lands in history, screenshots and referrer headers.
-   *
-   * The workspace id is still the API's bearer credential; the account is what
-   * gates access to it. Nothing is stored beyond the name and the id — the
-   * PIN is sent once per sign-in and never written down here. */
+  /* Identity comes from the server. The whole site sits behind a session
+   * cookie, and the Worker writes the signed-in account into the page as
+   * window.CADENCE_ACCOUNT before this script runs. Nothing about the account
+   * is read from or written to localStorage, and the password never reaches
+   * page scripts: /login is a plain form handled by the Worker. */
 
   var deviceId = safeLS(function () {
     var d = localStorage.getItem(LS_DEVICE);
@@ -78,17 +72,25 @@
     return d;
   }, uuid());
 
-  var userName = safeLS(function () { return localStorage.getItem(LS_USER); }, null);
-  var workspaceId = userName
-    ? safeLS(function () { return localStorage.getItem(LS_WORKSPACE); }, null)
-    : null;
+  var account = window.CADENCE_ACCOUNT || null;
+  var userName = account && account.name ? String(account.name) : null;
+  var workspaceId = account && account.workspaceId ? String(account.workspaceId) : null;
 
-  // A name with no workspace (or the reverse) is a half-written sign-in from an
-  // interrupted write. Treat it as signed out rather than syncing into limbo.
+  // Served without an account (opened from disk, or an old cached copy):
+  // send the person to sign in rather than running with nothing to sync.
   if (!userName || !workspaceId) {
     userName = null;
     workspaceId = null;
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      location.replace('/login?next=' + encodeURIComponent(location.pathname + location.search));
+    }
   }
+
+  // Sign-in state from the old name + PIN flow is no longer used.
+  safeLS(function () {
+    localStorage.removeItem('cadence.user');
+    localStorage.removeItem('cadence.workspace');
+  });
 
   /* ---------------------------------------------------------------- *
    * state
@@ -116,8 +118,9 @@
     syncedAt: 0,
     workspaceId: workspaceId,
     user: userName,
-    authError: null,
-    authBusy: false,
+    // The server session ended (expired or signed out elsewhere). Work keeps
+    // landing in the local cache and syncs once the person signs back in.
+    sessionExpired: false,
   };
 
   var syncedSessionIds = Object.create(null);
@@ -293,6 +296,7 @@
     return fetch(API + path, opts)
       .then(function (r) {
         if (timer) clearTimeout(timer);
+        if (r.status === 401 || r.status === 403) markSignedOut();
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
       })
@@ -302,96 +306,34 @@
       });
   }
 
-  /* Workspaces are no longer provisioned on sight — one is created by
-   * registering an account, and reached afterwards by signing in. A signed-out
-   * tab simply has nothing to sync, which is not an error. */
-  function ensureWorkspace() {
-    return Promise.resolve(workspaceId || null);
-  }
-
-  /* ---------------------------------------------------------------- *
-   * auth
-   * ---------------------------------------------------------------- */
-
-  /* The API reports failures as codes, not prose, so the wording of a bad
-   * sign-in lives here next to the UI that shows it. */
-  var AUTH_MESSAGES = {
-    bad_name: 'Enter a name of 40 characters or fewer.',
-    bad_pin: 'PIN must be 4–8 digits.',
-    name_taken: 'That name is already taken.',
-    no_such_user: 'No account with that name.',
-    bad_credentials: 'That PIN does not match.',
-    rate_limited: 'Too many attempts. Try again in a few minutes.',
-  };
-
-  function authRequest(kind, name, pin, isNew) {
-    if (state.authBusy) return Promise.resolve(false);
-    state.authBusy = true;
-    state.authError = null;
+  /* A 401 or 403 means the session cookie is gone or no longer matches this
+   * workspace. Stop syncing (retrying cannot help) and let the UI offer a way
+   * back to /login; local writes continue meanwhile. */
+  function markSignedOut() {
+    if (state.sessionExpired) return;
+    state.sessionExpired = true;
+    saveLocal();
     emit();
-
-    return fetch(API + '/api/auth/' + kind, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: name, pin: pin }),
-    })
-      .then(function (r) {
-        return r.json().then(
-          function (body) { return { ok: r.ok, body: body }; },
-          function () { return { ok: false, body: {} }; }
-        );
-      })
-      .then(function (res) {
-        if (!res.ok) {
-          state.authError = AUTH_MESSAGES[res.body.error] || 'Something went wrong. Try again.';
-          return false;
-        }
-        adoptAccount(res.body.name, res.body.workspaceId, isNew);
-        return true;
-      })
-      .catch(function () {
-        // Distinct from a rejected PIN: the request never landed.
-        state.authError = 'Cannot reach the server. Check your connection.';
-        return false;
-      })
-      .then(function (ok) {
-        state.authBusy = false;
-        emit();
-        if (ok) sync();
-        return ok;
-      });
   }
 
-  /* Switch the running store over to a workspace. Everything derived from the
-   * previous one is dropped first, so signing into a second account can never
-   * show the first account's numbers even for a frame. */
-  function adoptAccount(name, id, isNew) {
-    userName = name;
-    workspaceId = id;
-    syncedSessionIds = Object.create(null);
-    dirty = { tasks: false, settings: false };
-    state.sessions = [];
-    state.tasks = [];
-    state.settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
-    state.analytics = null;
-    state.workspaceId = id;
-    state.user = name;
-
-    safeLS(function () {
-      localStorage.setItem(LS_USER, name);
-      localStorage.setItem(LS_WORKSPACE, id);
-    });
-
-    // The cache is workspace-scoped, so this restores anything this device
-    // already held for the account — including while offline.
-    var hadCache = loadLocal();
-    if (!hadCache && isNew) seedTasks();
+  /* A workspace that has never held a task or a session gets the sample
+   * tasks, once, on the first device that opens it. Settings don't count: the
+   * app saves its defaults as soon as it boots. Deleted tasks stay on the
+   * server as tombstones, so clearing the list never brings the samples back. */
+  var hadCacheAtBoot = false;
+  function seedIfEmpty(res) {
+    if (hadCacheAtBoot || state.tasks.length) return;
+    if ((res.tasks || []).length || (res.sessions || []).length) return;
+    seedTasks();
     recomputeAnalytics();
+    saveLocal();
+    scheduleSync(1500);
   }
 
   function pull() {
     if (!workspaceId) return Promise.resolve();
     return api('/api/workspaces/' + workspaceId + '/state').then(function (res) {
+      seedIfEmpty(res);
       mergeSessions(res.sessions || []);
       // Server rows are authoritative for anything we have already pushed.
       (res.sessions || []).forEach(function (s) { syncedSessionIds[s.id] = true; });
@@ -472,10 +414,9 @@
   function sync() {
     if (syncing) return Promise.resolve();
     // Signed out: nothing to push, nothing to pull, and no backoff to start.
-    if (!workspaceId) return Promise.resolve();
+    if (!workspaceId || state.sessionExpired) return Promise.resolve();
     syncing = true;
-    return ensureWorkspace()
-      .then(push)
+    return push()
       .then(pull)
       .then(pullAnalytics)
       .then(function () {
@@ -485,6 +426,13 @@
         emit();
       })
       .catch(function (err) {
+        // A dead session is not a network problem: don't back off and retry.
+        if (state.sessionExpired) {
+          recomputeAnalytics();
+          saveLocal();
+          emit();
+          return;
+        }
         state.online = false;
         // Offline is a normal mode here, not an error state: the local
         // analytics fallback keeps every number correct until we reconnect.
@@ -512,7 +460,7 @@
   window.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') {
       saveLocal();
-      if (workspaceId && navigator.sendBeacon) {
+      if (workspaceId && !state.sessionExpired && navigator.sendBeacon) {
         var unsent = state.sessions.filter(function (s) { return !syncedSessionIds[s.id]; });
         if (unsent.length) {
           try {
@@ -590,39 +538,17 @@
       };
     },
 
-    /** Sign in to an existing account. Same name and PIN on any device
-     *  resolves to the same workspace, so history follows the person. */
-    login: function (name, pin) {
-      return authRequest('login', name, pin, false);
-    },
-
-    /** Create an account. The server provisions a fresh workspace for it, and
-     *  we seed it with the sample stack so a first visit matches the design. */
-    register: function (name, pin) {
-      return authRequest('register', name, pin, true);
-    },
-
-    /** Drop the local session. Cached data stays keyed to its own workspace, so
-     *  signing back in on this device picks it up again without a round trip. */
+    /** End the server session. The workspace-scoped cache stays on this
+     *  device, so signing back in picks it up again without a round trip.
+     *  Sign-out is a same-origin form POST, exactly like the /login form. */
     logout: function () {
       saveLocal();
-      userName = null;
-      workspaceId = null;
-      syncedSessionIds = Object.create(null);
-      dirty = { tasks: false, settings: false };
-      state.sessions = [];
-      state.tasks = [];
-      state.settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
-      state.analytics = null;
-      state.workspaceId = null;
-      state.user = null;
-      state.authError = null;
-      safeLS(function () {
-        localStorage.removeItem(LS_USER);
-        localStorage.removeItem(LS_WORKSPACE);
-      });
-      recomputeAnalytics();
-      emit();
+      var form = document.createElement('form');
+      form.method = 'post';
+      form.action = '/logout';
+      form.style.display = 'none';
+      document.body.appendChild(form);
+      form.submit();
     },
 
     /** Append one immutable interval to the log. */
@@ -712,11 +638,10 @@
    * boot
    * ---------------------------------------------------------------- */
 
-  /* Signed out, there is nothing to restore and nothing to ask the server for:
-   * the app opens on the sign-in screen. Signed in, the workspace-scoped cache
-   * comes back first so the UI is populated before the network is consulted. */
+  /* The workspace-scoped cache comes back first so the UI is populated
+   * before the network is consulted. */
   if (workspaceId) {
-    loadLocal();
+    hadCacheAtBoot = loadLocal();
     recomputeAnalytics();
   }
 
